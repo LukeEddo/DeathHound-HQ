@@ -4,18 +4,21 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.webkit.WebView;
 import android.widget.*;
+import java.io.InputStream;
 
 public class MainActivity extends Activity {
 
     LinearLayout root;
+
     int blue = Color.rgb(37,180,255);
     int red = Color.rgb(255,35,55);
     int bg = Color.rgb(6,9,18);
-    int accent = blue;
+    int accent = red;
     int currentPage = -1;
 
     String[] sections = {
@@ -85,39 +88,42 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> action.run());
     }
 
-    void home() {
-        currentPage = -1;
-        init("DEATHHOUND INDUSTRIES HQ",false);
+    void artwork(String filename) {
+        ImageView image = new ImageView(this);
+        image.setAdjustViewBounds(true);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
-        root.addView(text(
-            "SUPER DUPER JESS  •  COMMAND ONLINE",
-            12,Color.LTGRAY
-        ));
+        try (InputStream stream = getAssets().open(filename)) {
+            Bitmap bmp = BitmapFactory.decodeStream(stream);
 
-        WebView image = new WebView(this);
-        image.setBackgroundColor(bg);
-        image.getSettings().setJavaScriptEnabled(false);
-
-        image.loadDataWithBaseURL(
-            "file:///android_asset/",
-            "<html><head><meta name='viewport' " +
-            "content='width=device-width,initial-scale=1'>" +
-            "</head><body style='margin:0;background:#060912'>" +
-            "<img src='sdj_blue_pulse.gif' " +
-            "style='width:100%;height:auto;display:block'>" +
-            "</body></html>",
-            "text/html","UTF-8",null
-        );
+            if(bmp != null) {
+                image.setImageBitmap(bmp);
+            } else {
+                image.setImageResource(
+                    android.R.drawable.ic_dialog_alert
+                );
+            }
+        } catch (Exception e) {
+            image.setImageResource(
+                android.R.drawable.ic_dialog_alert
+            );
+        }
 
         root.addView(
             image,
-            new LinearLayout.LayoutParams(
-                -1,
-                (int)(getResources()
-                    .getDisplayMetrics().widthPixels * 0.90)
-            )
+            new LinearLayout.LayoutParams(-1,-2)
         );
+    }
 
+    void home() {
+        currentPage = -1;
+
+        init("DEATHHOUND INDUSTRIES HQ",true);
+
+        // New red SDJ HQ home-screen graphic
+        artwork("dhhq_sdj_home_red.jpg");
+
+        // Working navigation below the graphic
         for(int i=0;i<sections.length;i++) {
             final int idx=i;
             button(sections[i],()->page(idx));
@@ -137,6 +143,7 @@ public class MainActivity extends Activity {
 
         currentPage=i;
         init(sections[i],false);
+
         button("⌂ HOME — SUPER DUPER JESS",this::home);
 
         String[] desc = {
@@ -187,29 +194,8 @@ public class MainActivity extends Activity {
             12,Color.LTGRAY
         ));
 
-        // NEW: Command Centre graphical artwork
-        ImageView graphic = new ImageView(this);
-        graphic.setAdjustViewBounds(true);
-        graphic.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        artwork("command_center_red.png");
 
-        try {
-            android.graphics.Bitmap bmp =
-                android.graphics.BitmapFactory.decodeStream(
-                    getAssets().open("command_center_red.png")
-                );
-            graphic.setImageBitmap(bmp);
-        } catch (Exception e) {
-            graphic.setImageResource(
-                android.R.drawable.ic_dialog_alert
-            );
-        }
-
-        root.addView(
-            graphic,
-            new LinearLayout.LayoutParams(-1,-2)
-        );
-
-        // Functional navigation below the artwork
         button("📦 KITTING ASSISTANT",()->page(1));
         button("🌊 BEACH BUDGET",()->page(1));
         button("🛟 PATROL ROSTER",()->page(1));
