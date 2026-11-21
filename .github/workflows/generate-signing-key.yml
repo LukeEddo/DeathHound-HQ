@@ -1,0 +1,43 @@
+name: Generate HQ Signing Key
+
+on:
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate signing key
+        env:
+          KEY_PASSWORD: ${{ secrets.HQ_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.HQ_STORE_PASSWORD }}
+          BACKUP_PASSWORD: ${{ secrets.HQ_BACKUP_PASSWORD }}
+        run: |
+          test -n "$KEY_PASSWORD"
+          test -n "$STORE_PASSWORD"
+          test -n "$BACKUP_PASSWORD"
+
+          keytool -genkeypair \
+            -keystore deathhound-hq.jks \
+            -alias deathhound \
+            -keyalg RSA \
+            -keysize 3072 \
+            -validity 10000 \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -dname "CN=DeathHound Industries"
+
+          openssl enc -aes-256-cbc \
+            -pbkdf2 -salt \
+            -in deathhound-hq.jks \
+            -out deathhound-hq.jks.enc \
+            -pass env:BACKUP_PASSWORD
+
+          rm deathhound-hq.jks
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeathHound-HQ-Signing-Backup
+          path: deathhound-hq.jks.enc
+          retention-days: 1
