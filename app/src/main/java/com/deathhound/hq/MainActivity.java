@@ -290,6 +290,13 @@ public class MainActivity extends Activity {
 
     void handleCommandTouch(float x,float y) {
 
+        // Work Tools & Quick Access
+        if(x>=0.42f && x<=0.99f &&
+           y>=0.80f && y<0.91f) {
+            workTools();
+            return;
+        }
+
         // Six app tiles on the left
         if(x>=0.02f && x<=0.41f) {
 
@@ -347,6 +354,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    void workTools() {
+        currentPage=8;
+        init("WORK TOOLS & QUICK ACCESS",true);
+
+        root.addView(text(
+            "🐺 DEATHHOUND PERSONAL TOOLBOX",
+            22,Color.WHITE
+        ));
+
+        root.addView(text(
+            "Future Upgrade\n" +
+            "We'll decide what goes here later!",
+            18,Color.LTGRAY
+        ));
+
+        button("‹ COMMAND CENTRE",
+            this::commandCentre);
+        button("⌂ HOME",this::home);
+    }
+
     void workSignIn() {
         currentPage=6;
         init("NEXT3PL — WORK SIGN-IN",true);
@@ -391,7 +418,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if(currentPage==6 || currentPage==7) {
+        if(currentPage==6 || currentPage==7 || currentPage==8) {
             commandCentre();
         } else {
             home();
