@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
 import android.webkit.WebView;
 import android.widget.*;
 
@@ -20,12 +19,8 @@ public class MainActivity extends Activity {
     int currentPage = -1;
 
     String[] sections = {
-        "COMMAND CENTRE",
-        "WORKSHOP",
-        "VOICE",
-        "MESSAGES",
-        "HELP CENTRE",
-        "EASTER EGG"
+        "COMMAND CENTRE", "WORKSHOP", "VOICE",
+        "MESSAGES", "HELP CENTRE", "EASTER EGG"
     };
 
     @Override
@@ -192,12 +187,29 @@ public class MainActivity extends Activity {
             12,Color.LTGRAY
         ));
 
-        TextView heading=text(
-            "⚡ COMMAND CENTRE ⚡",24,Color.WHITE
-        );
-        heading.setTypeface(null,Typeface.BOLD);
-        root.addView(heading);
+        // NEW: Command Centre graphical artwork
+        ImageView graphic = new ImageView(this);
+        graphic.setAdjustViewBounds(true);
+        graphic.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
+        try {
+            android.graphics.Bitmap bmp =
+                android.graphics.BitmapFactory.decodeStream(
+                    getAssets().open("command_center_red.png")
+                );
+            graphic.setImageBitmap(bmp);
+        } catch (Exception e) {
+            graphic.setImageResource(
+                android.R.drawable.ic_dialog_alert
+            );
+        }
+
+        root.addView(
+            graphic,
+            new LinearLayout.LayoutParams(-1,-2)
+        );
+
+        // Functional navigation below the artwork
         button("📦 KITTING ASSISTANT",()->page(1));
         button("🌊 BEACH BUDGET",()->page(1));
         button("🛟 PATROL ROSTER",()->page(1));
@@ -213,11 +225,6 @@ public class MainActivity extends Activity {
         root.addView(work);
 
         button("▥ OPEN WORK SIGN-IN",this::workSignIn);
-
-        root.addView(text(
-            "Work Tools & Quick Access",
-            18,Color.WHITE
-        ));
 
         navigation();
     }
