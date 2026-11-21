@@ -286,24 +286,8 @@ void workTools() {
     button("HOME", this::home);
 }
 
-        currentPage = 8;
-        pageLayout("WORK TOOLS & QUICK ACCESS");
-
-        root.addView(text(
-            "EMPLOYEE BARCODE", 24
-        ));
-
-        root.addView(text(
-            "Barcode pending verification.\n\n" +
-            "We'll test it against the workplace " +
-            "scanner before enabling it.",
-            18
-        ));
-
-        button("BACK TO COMMAND CENTRE",
-            this::commandCentre);
-        button("HOME", this::home);
-    }
+        
+        
 
     void section(int number) {
         currentPage = number;
