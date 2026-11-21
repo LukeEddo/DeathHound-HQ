@@ -244,7 +244,48 @@ public class MainActivity extends Activity {
         button("HOME", this::home);
     }
 
-    void workTools() {
+    
+void workTools() {
+    currentPage = 8;
+    pageLayout("WORK TOOLS & QUICK ACCESS");
+
+    root.addView(text("EMPLOYEE BARCODE", 24));
+
+    Bitmap barcode = loadImage(
+        "deathhound_employee_barcode.png"
+    );
+
+    if (barcode != null) {
+        ImageView picture = new ImageView(this);
+        picture.setImageBitmap(barcode);
+        picture.setAdjustViewBounds(true);
+        picture.setScaleType(
+            ImageView.ScaleType.FIT_CENTER
+        );
+        picture.setBackgroundColor(Color.WHITE);
+        picture.setPadding(12, 20, 12, 20);
+
+        LinearLayout.LayoutParams p =
+            new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(0, 20, 0, 20);
+        root.addView(picture, p);
+    } else {
+        root.addView(text(
+            "Barcode image not found", 18
+        ));
+    }
+
+    root.addView(text(
+        "NEXT3PL EMPLOYEE ACCESS\n" +
+        "Scanner verification pending",
+        16
+    ));
+
+    button("BACK TO COMMAND CENTRE",
+        this::commandCentre);
+    button("HOME", this::home);
+}
+
         currentPage = 8;
         pageLayout("WORK TOOLS & QUICK ACCESS");
 
