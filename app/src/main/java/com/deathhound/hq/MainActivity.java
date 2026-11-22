@@ -5,7 +5,7 @@ import android.os.Bundle;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.view.*;
-import android.widget.TextClock;
+import android.widget.*;
 import java.io.InputStream;
 import java.util.Locale;
 
