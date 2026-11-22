@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
         }
 
         int cropHeight =
-            Math.round(original.getHeight() * 0.905f);
+            Math.round(original.getHeight() * 0.905f * 0.975f);
 
         Bitmap artwork = Bitmap.createBitmap(
             original, 0, 0,
@@ -269,66 +269,85 @@ public class MainActivity extends Activity {
         screen.addView(clockBar, p);
     }
 
+    void pageLayout(String title) {
+
     void navigation() {
+
+        Bitmap original =
+            loadImage("command_centre_v2.png");
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setPadding(dp(3), dp(4), dp(3), dp(4));
         bar.setBackgroundColor(Color.BLACK);
+        bar.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         String[] names = {
-            "HOME", "WORKSHOP", "VOICE",
-            "MESSAGES", "HELP", "EASTER EGG"
+            "HOME",
+            "WORKSHOP",
+            "VOICE",
+            "MESSAGES",
+            "HELP",
+            "EASTER EGG"
         };
 
-        String[] labels = {
-            "Home", "Workshop", "Voice",
-            "Messages", "Help", "Easter Egg"
+        float[] left = {
+            .012f, .302f, .438f,
+            .571f, .705f, .842f
         };
 
-        String[] icons = {
-            "\u2302",
-            "\uD83D\uDEE0",
-            "\uD83C\uDFA4",
-            "\u2709",
-            "\u271A",
-            "\uD83C\uDFB2"
+        float[] right = {
+            .169f, .435f, .568f,
+            .702f, .839f, .988f
         };
 
         for (int i = 0; i < names.length; i++) {
 
             String destination = names[i];
 
-            LinearLayout item = new LinearLayout(this);
-            item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER);
-            item.setPadding(dp(1), dp(7), dp(1), dp(7));
-
-            boolean active =
-                currentPage.equals(destination);
-
-            item.setBackground(background(
-                active ? Color.rgb(110, 10, 25) : panel,
-                active ? red : Color.DKGRAY,
-                8
-            ));
-
-            item.addView(text(
-                icons[i], 23, Color.WHITE));
-
-            TextView label =
-                heading(labels[i], 9);
-
-            item.addView(label);
-
             LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(0, -2, 1);
+                new LinearLayout.LayoutParams(
+                    0, dp(76), 1);
 
-            p.setMargins(dp(2), 0, dp(2), 0);
+            p.setMargins(dp(1), 0, dp(1), 0);
 
-            bar.addView(item, p);
+            View item;
 
-            item.setContentDescription(labels[i]);
+            if (original != null) {
+
+                int x = Math.round(
+                    original.getWidth() * left[i]);
+
+                int y = Math.round(
+                    original.getHeight() * .905f);
+
+                int w = Math.round(
+                    original.getWidth() * right[i]) - x;
+
+                int h = original.getHeight() - y;
+
+                Bitmap graphic = Bitmap.createBitmap(
+                    original, x, y, w, h);
+
+                ImageView image = new ImageView(this);
+                image.setImageBitmap(graphic);
+
+                image.setScaleType(
+                    ImageView.ScaleType.FIT_XY);
+
+                item = image;
+
+            } else {
+
+                TextView label =
+                    heading(destination, 10);
+
+                label.setBackground(
+                    background(panel, red, 8));
+
+                item = label;
+            }
+
+            item.setContentDescription(destination);
 
             item.setOnClickListener(v -> {
 
@@ -338,10 +357,14 @@ public class MainActivity extends Activity {
                     section(destination);
                 }
             });
+
+            bar.addView(item, p);
         }
 
         root.addView(bar);
     }
+
+
 
     void pageLayout(String title) {
 
