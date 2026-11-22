@@ -305,8 +305,8 @@ public class MainActivity extends Activity {
             String destination = names[i];
 
             LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(
-                    dp(84)
+    new LinearLayout.LayoutParams(
+        0, dp(84), 1);
 
             p.setMargins(dp(1), 0, dp(1), 0);
 
