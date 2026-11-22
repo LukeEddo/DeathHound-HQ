@@ -1,4 +1,3 @@
-
 name: Build DeathHound HQ APK
 
 on:
@@ -23,18 +22,35 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
 
-      - name: Build debug APK
+      - name: Unlock permanent signing key
+        env:
+          HQ_BACKUP_PASSWORD: ${{ secrets.HQ_BACKUP_PASSWORD }}
+        run: |
+          umask 077
+          openssl enc -d -aes-256-cbc \
+            -pbkdf2 \
+            -in deathhound-hq.jks.enc \
+            -out deathhound-hq.jks \
+            -pass env:HQ_BACKUP_PASSWORD
+
+      - name: Build signed APK
+        env:
+          HQ_STORE_PASSWORD: ${{ secrets.HQ_STORE_PASSWORD }}
+          HQ_KEY_PASSWORD: ${{ secrets.HQ_KEY_PASSWORD }}
         run: gradle assembleDebug --stacktrace
+
+      - name: Remove decrypted signing key
+        if: always()
+        run: rm -f deathhound-hq.jks
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: DeathHound-HQ-debug
+          name: DeathHound-HQ-signed
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
