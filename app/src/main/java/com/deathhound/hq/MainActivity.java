@@ -1,4 +1,4 @@
-7package com.deathhound.hq;
+package com.deathhound.hq;
 
 import android.app.Activity;
 import android.os.Bundle;
