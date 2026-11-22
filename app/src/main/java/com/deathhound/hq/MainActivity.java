@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         createRoot();
 
         Bitmap original =
-            loadImage("command_centre_v2.png");
+    loadImage("deathhound_hq_home.png");
 
         if (original == null) {
             fallbackHome();
@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
         }
 
         int cropHeight =
-            Math.round(original.getHeight() * 0.905f * 0.975f);
+    Math.round(original.getHeight() * 0.865f);
 
         Bitmap artwork = Bitmap.createBitmap(
             original, 0, 0,
@@ -156,40 +156,41 @@ public class MainActivity extends Activity {
 
             addClock(screen, w, h);
 
-            hotspot(screen, w, h,
-                .02f, .306f, .49f, .430f,
-                "Kitting Assistant",
-                () -> appPage("Kitting Assistant"));
+            
+                hotspot(screen, w, h,
+    .03f, .595f, .49f, .684f,
+    "Kitting Assistant",
+    () -> appPage("Kitting Assistant"));
 
-            hotspot(screen, w, h,
-                .51f, .306f, .98f, .430f,
-                "Beach Budget",
-                () -> appPage("Beach Budget"));
+hotspot(screen, w, h,
+    .51f, .595f, .97f, .684f,
+    "Beach Budget",
+    () -> appPage("Beach Budget"));
 
-            hotspot(screen, w, h,
-                .02f, .440f, .49f, .550f,
-                "Patrol Roster",
-                () -> appPage("Patrol Roster"));
+hotspot(screen, w, h,
+    .03f, .690f, .49f, .775f,
+    "Patrol Roster",
+    () -> appPage("Patrol Roster"));
 
-            hotspot(screen, w, h,
-                .51f, .440f, .98f, .550f,
-                "Nurse Jess Alarm",
-                () -> appPage("Nurse Jess Alarm"));
+hotspot(screen, w, h,
+    .51f, .690f, .97f, .775f,
+    "SDJ Alarm",
+    () -> appPage("Nurse Jess Alarm"));
 
-            hotspot(screen, w, h,
-                .02f, .565f, .49f, .682f,
-                "FUBS RP Edition",
-                () -> appPage("FUBS RP Edition"));
+hotspot(screen, w, h,
+    .03f, .780f, .49f, .865f,
+    "FUBS RP Edition",
+    () -> appPage("FUBS RP Edition"));
 
-            hotspot(screen, w, h,
-                .51f, .565f, .98f, .682f,
-                "Self Help Tips",
-                () -> appPage("Self Help Tips"));
+hotspot(screen, w, h,
+    .51f, .780f, .97f, .865f,
+    "Self Help Tips",
+    () -> appPage("Self Help Tips"));
 
-            hotspot(screen, w, h,
-                .02f, .697f, .98f, .801f,
-                "Employee Barcode",
-                this::workTools);
+hotspot(screen, w, h,
+    .03f, .870f, .97f, .960f,
+    "Employee Barcode",
+    this::workTools);
         });
     }
 
@@ -234,7 +235,7 @@ public class MainActivity extends Activity {
                 w, Math.round(h * .033f)
             );
 
-        p.topMargin = Math.round(h * .181f);
+         p.topMargin = Math.round(h * .165f);
 
         TextClock date = new TextClock(this);
         date.setFormat12Hour("EEE, dd MMM yyyy");
@@ -246,7 +247,7 @@ public class MainActivity extends Activity {
         date.setTextSize(
             android.util.TypedValue.COMPLEX_UNIT_PX,
             w * .032f
-        );
+        );p
 
         clockBar.addView(date,
             new LinearLayout.LayoutParams(0, -1, 1));
@@ -274,7 +275,7 @@ public class MainActivity extends Activity {
     void navigation() {
 
         Bitmap original =
-            loadImage("command_centre_v2.png");
+    loadImage("deathhound_hq_home.png");
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -317,8 +318,7 @@ public class MainActivity extends Activity {
                 int x = Math.round(
                     original.getWidth() * left[i]);
 int y = Math.round(
-    original.getHeight() * .895f);
-
+    original.getHeight() * .865f);
                 int w = Math.round(
                     original.getWidth() * right[i]) - x;
 
