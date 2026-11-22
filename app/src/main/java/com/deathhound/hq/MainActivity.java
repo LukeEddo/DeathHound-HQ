@@ -269,7 +269,7 @@ public class MainActivity extends Activity {
         screen.addView(clockBar, p);
     }
 
-    void pageLayout(String title) {
+    
 
     void navigation() {
 
