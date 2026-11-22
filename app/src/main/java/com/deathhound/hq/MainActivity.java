@@ -306,7 +306,7 @@ public class MainActivity extends Activity {
 
             LinearLayout.LayoutParams p =
                 new LinearLayout.LayoutParams(
-                    0, dp(76), 1);
+                    dp(84)
 
             p.setMargins(dp(1), 0, dp(1), 0);
 
@@ -316,9 +316,8 @@ public class MainActivity extends Activity {
 
                 int x = Math.round(
                     original.getWidth() * left[i]);
-
-                int y = Math.round(
-                    original.getHeight() * .905f);
+int y = Math.round(
+    original.getHeight() * .895f);
 
                 int w = Math.round(
                     original.getWidth() * right[i]) - x;
