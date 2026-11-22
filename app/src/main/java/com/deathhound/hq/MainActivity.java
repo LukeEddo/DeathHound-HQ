@@ -1,4 +1,4 @@
-package com.deathhound.hq;
+7package com.deathhound.hq;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -247,7 +247,7 @@ hotspot(screen, w, h,
         date.setTextSize(
             android.util.TypedValue.COMPLEX_UNIT_PX,
             w * .032f
-        );p
+        );
 
         clockBar.addView(date,
             new LinearLayout.LayoutParams(0, -1, 1));
