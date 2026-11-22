@@ -2,23 +2,18 @@ package com.deathhound.hq;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.graphics.Color;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Typeface;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
-import android.view.View;
-import android.view.WindowInsets;
+import android.view.*;
 import android.widget.*;
 import java.io.InputStream;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
 
     final int bg = Color.rgb(8, 11, 20);
     final int red = Color.rgb(255, 48, 75);
     final int panel = Color.rgb(33, 23, 32);
-    final int muted = Color.rgb(180, 175, 185);
 
     LinearLayout root;
     LinearLayout content;
@@ -32,13 +27,13 @@ public class MainActivity extends Activity {
         home();
     }
 
-    int dp(int value) {
-        return Math.round(value *
+    int dp(int n) {
+        return Math.round(n *
             getResources().getDisplayMetrics().density);
     }
 
-    GradientDrawable background(
-        int colour, int border, int radius) {
+    GradientDrawable background(int colour,
+            int border, int radius) {
 
         GradientDrawable d = new GradientDrawable();
         d.setColor(colour);
@@ -49,6 +44,17 @@ public class MainActivity extends Activity {
         }
 
         return d;
+    }
+
+    Bitmap loadImage(String filename) {
+        try (InputStream in =
+                getAssets().open(filename)) {
+
+            return BitmapFactory.decodeStream(in);
+
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     TextView text(String value, int size, int colour) {
@@ -67,24 +73,23 @@ public class MainActivity extends Activity {
     }
 
     void space(LinearLayout parent, int height) {
-        View v = new View(this);
-        parent.addView(v,
+        parent.addView(new View(this),
             new LinearLayout.LayoutParams(-1, dp(height)));
     }
 
-    void pageLayout(String title) {
+    void createRoot() {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
-        root.setPadding(dp(12), dp(12), dp(12), dp(8));
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
+
             v.setPadding(
-                dp(12) + insets.getSystemWindowInsetLeft(),
-                dp(12) + insets.getSystemWindowInsetTop(),
-                dp(12) + insets.getSystemWindowInsetRight(),
-                dp(8) + insets.getSystemWindowInsetBottom()
+                insets.getSystemWindowInsetLeft(),
+                insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(),
+                insets.getSystemWindowInsetBottom()
             );
 
             return insets.consumeSystemWindowInsets();
@@ -92,171 +97,289 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         root.requestApplyInsets();
+    }
 
-        TextView brand = heading(
-            "\uD83D\uDC3A DEATHHOUND HQ", 24);
-        root.addView(brand);
+    void home() {
 
-        TextView motto = text(
+        currentPage = "HOME";
+        createRoot();
+
+        Bitmap original =
+            loadImage("command_centre_v2.png");
+
+        if (original == null) {
+            fallbackHome();
+            return;
+        }
+
+        int cropHeight =
+            Math.round(original.getHeight() * 0.905f);
+
+        Bitmap artwork = Bitmap.createBitmap(
+            original, 0, 0,
+            original.getWidth(), cropHeight
+        );
+
+        FrameLayout area = new FrameLayout(this);
+
+        root.addView(area,
+            new LinearLayout.LayoutParams(-1, 0, 1));
+
+        navigation();
+
+        area.post(() -> {
+
+            float scale = Math.min(
+                (float) area.getWidth() / artwork.getWidth(),
+                (float) area.getHeight() / artwork.getHeight()
+            );
+
+            int w = Math.round(artwork.getWidth() * scale);
+            int h = Math.round(artwork.getHeight() * scale);
+
+            if (w <= 0 || h <= 0) return;
+
+            FrameLayout screen = new FrameLayout(this);
+
+            FrameLayout.LayoutParams sp =
+                new FrameLayout.LayoutParams(w, h);
+
+            sp.gravity = Gravity.CENTER;
+            area.addView(screen, sp);
+
+            ImageView image = new ImageView(this);
+            image.setImageBitmap(artwork);
+            image.setScaleType(ImageView.ScaleType.FIT_XY);
+
+            screen.addView(image,
+                new FrameLayout.LayoutParams(-1, -1));
+
+            addClock(screen, w, h);
+
+            hotspot(screen, w, h,
+                .02f, .306f, .49f, .430f,
+                "Kitting Assistant",
+                () -> appPage("Kitting Assistant"));
+
+            hotspot(screen, w, h,
+                .51f, .306f, .98f, .430f,
+                "Beach Budget",
+                () -> appPage("Beach Budget"));
+
+            hotspot(screen, w, h,
+                .02f, .440f, .49f, .550f,
+                "Patrol Roster",
+                () -> appPage("Patrol Roster"));
+
+            hotspot(screen, w, h,
+                .51f, .440f, .98f, .550f,
+                "Nurse Jess Alarm",
+                () -> appPage("Nurse Jess Alarm"));
+
+            hotspot(screen, w, h,
+                .02f, .565f, .49f, .682f,
+                "FUBS RP Edition",
+                () -> appPage("FUBS RP Edition"));
+
+            hotspot(screen, w, h,
+                .51f, .565f, .98f, .682f,
+                "Self Help Tips",
+                () -> appPage("Self Help Tips"));
+
+            hotspot(screen, w, h,
+                .02f, .697f, .98f, .801f,
+                "Employee Barcode",
+                this::workTools);
+        });
+    }
+
+    void hotspot(FrameLayout screen,
+            int w, int h,
+            float left, float top,
+            float right, float bottom,
+            String label, Runnable action) {
+
+        View hit = new View(this);
+
+        hit.setBackgroundColor(Color.TRANSPARENT);
+        hit.setContentDescription(label);
+        hit.setClickable(true);
+        hit.setFocusable(true);
+
+        FrameLayout.LayoutParams p =
+            new FrameLayout.LayoutParams(
+                Math.round((right - left) * w),
+                Math.round((bottom - top) * h)
+            );
+
+        p.leftMargin = Math.round(left * w);
+        p.topMargin = Math.round(top * h);
+
+        screen.addView(hit, p);
+        hit.setOnClickListener(v -> action.run());
+    }
+
+    void addClock(FrameLayout screen, int w, int h) {
+
+        LinearLayout clockBar = new LinearLayout(this);
+        clockBar.setOrientation(LinearLayout.HORIZONTAL);
+        clockBar.setGravity(Gravity.CENTER_VERTICAL);
+        clockBar.setBackgroundColor(Color.rgb(12, 5, 8));
+
+        int padding = Math.round(w * .03f);
+        clockBar.setPadding(padding, 0, padding, 0);
+
+        FrameLayout.LayoutParams p =
+            new FrameLayout.LayoutParams(
+                w, Math.round(h * .033f)
+            );
+
+        p.topMargin = Math.round(h * .181f);
+
+        TextClock date = new TextClock(this);
+        date.setFormat12Hour("EEE, dd MMM yyyy");
+        date.setFormat24Hour("EEE, dd MMM yyyy");
+        date.setTextColor(Color.WHITE);
+        date.setTypeface(null, Typeface.BOLD);
+        date.setGravity(Gravity.CENTER_VERTICAL);
+
+        date.setTextSize(
+            android.util.TypedValue.COMPLEX_UNIT_PX,
+            w * .032f
+        );
+
+        clockBar.addView(date,
+            new LinearLayout.LayoutParams(0, -1, 1));
+
+        TextClock time = new TextClock(this);
+        time.setFormat12Hour("HH:mm");
+        time.setFormat24Hour("HH:mm");
+        time.setTextColor(Color.WHITE);
+        time.setTypeface(null, Typeface.BOLD);
+        time.setGravity(Gravity.CENTER_VERTICAL);
+
+        time.setTextSize(
+            android.util.TypedValue.COMPLEX_UNIT_PX,
+            w * .039f
+        );
+
+        clockBar.addView(time,
+            new LinearLayout.LayoutParams(-2, -1));
+
+        screen.addView(clockBar, p);
+    }
+
+    void navigation() {
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setPadding(dp(3), dp(4), dp(3), dp(4));
+        bar.setBackgroundColor(Color.BLACK);
+
+        String[] names = {
+            "HOME", "WORKSHOP", "VOICE",
+            "MESSAGES", "HELP", "EASTER EGG"
+        };
+
+        String[] labels = {
+            "Home", "Workshop", "Voice",
+            "Messages", "Help", "Easter Egg"
+        };
+
+        String[] icons = {
+            "\u2302",
+            "\uD83D\uDEE0",
+            "\uD83C\uDFA4",
+            "\u2709",
+            "\u271A",
+            "\uD83C\uDFB2"
+        };
+
+        for (int i = 0; i < names.length; i++) {
+
+            String destination = names[i];
+
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(dp(1), dp(7), dp(1), dp(7));
+
+            boolean active =
+                currentPage.equals(destination);
+
+            item.setBackground(background(
+                active ? Color.rgb(110, 10, 25) : panel,
+                active ? red : Color.DKGRAY,
+                8
+            ));
+
+            item.addView(text(
+                icons[i], 23, Color.WHITE));
+
+            TextView label =
+                heading(labels[i], 9);
+
+            item.addView(label);
+
+            LinearLayout.LayoutParams p =
+                new LinearLayout.LayoutParams(0, -2, 1);
+
+            p.setMargins(dp(2), 0, dp(2), 0);
+
+            bar.addView(item, p);
+
+            item.setContentDescription(labels[i]);
+
+            item.setOnClickListener(v -> {
+
+                if (destination.equals("HOME")) {
+                    home();
+                } else {
+                    section(destination);
+                }
+            });
+        }
+
+        root.addView(bar);
+    }
+
+    void pageLayout(String title) {
+
+        createRoot();
+
+        root.addView(heading("DEATHHOUND HQ", 24));
+
+        root.addView(text(
             "POWERED BY CAFFEINE AND STUBBORNNESS",
-            10, red);
-
-        motto.setTypeface(null, Typeface.BOLD);
-        root.addView(motto);
+            10, red));
 
         space(root, 12);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        scroll.setVerticalScrollBarEnabled(false);
 
         root.addView(scroll,
             new LinearLayout.LayoutParams(-1, 0, 1));
 
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(
+            dp(12), dp(8), dp(12), dp(8));
 
-        scroll.addView(content,
-            new ScrollView.LayoutParams(-1, -2));
+        scroll.addView(content);
 
-        LinearLayout banner = new LinearLayout(this);
-        banner.setOrientation(LinearLayout.VERTICAL);
-        banner.setPadding(
-            dp(12), dp(18), dp(12), dp(18));
+        TextView titleView = heading(title, 21);
 
-        banner.setBackground(
-            background(panel, red, 14));
+        titleView.setPadding(
+            dp(8), dp(18), dp(8), dp(18));
 
-        banner.addView(heading(title, 21));
+        titleView.setBackground(
+            background(panel, red, 12));
 
-        if (currentPage.equals("HOME")) {
-            space(banner, 5);
-            banner.addView(text(
-                "DeathHound Industries",
-                12, muted));
-            banner.addView(text(
-                "Main Dashboard",
-                12, muted));
-        }
-
-        content.addView(banner);
-        space(content, 12);
+        content.addView(titleView);
+        space(content, 15);
 
         navigation();
-    }
-
-    void navigation() {
-
-        space(root, 8);
-
-        View line = new View(this);
-        line.setBackgroundColor(red);
-
-        root.addView(line,
-            new LinearLayout.LayoutParams(-1, dp(1)));
-
-        space(root, 6);
-
-        String[] labels = {
-            "HOME",
-            "WORKSHOP",
-            "VOICE",
-            "MESSAGES",
-            "HELP",
-            "EASTER EGG"
-        };
-
-        String[] icons = {
-            "\u2302",
-            "\uD83D\uDD27",
-            "\uD83C\uDFA4",
-            "\u2709",
-            "?",
-            "\uD83D\uDC3A"
-        };
-
-        for (int row = 0; row < 2; row++) {
-
-            LinearLayout bar = new LinearLayout(this);
-            bar.setOrientation(LinearLayout.HORIZONTAL);
-
-            for (int col = 0; col < 3; col++) {
-
-                int index = row * 3 + col;
-                String destination = labels[index];
-
-                LinearLayout item = new LinearLayout(this);
-                item.setOrientation(LinearLayout.VERTICAL);
-                item.setGravity(Gravity.CENTER);
-                item.setPadding(
-                    dp(4), dp(7), dp(4), dp(7));
-
-                boolean active =
-                    currentPage.equals(destination);
-
-                item.setBackground(background(
-                    active ? Color.rgb(139, 38, 61) : panel,
-                    active ? red : 0,
-                    9));
-
-                item.addView(text(
-                    icons[index], 21, Color.WHITE));
-
-                item.addView(text(
-                    destination, 10, Color.WHITE));
-
-                LinearLayout.LayoutParams p =
-                    new LinearLayout.LayoutParams(
-                        0, -2, 1);
-
-                p.setMargins(
-                    dp(3), dp(3), dp(3), dp(3));
-
-                bar.addView(item, p);
-
-                item.setOnClickListener(v -> {
-                    if (destination.equals("HOME")) {
-                        home();
-                    } else {
-                        section(destination);
-                    }
-                });
-            }
-
-            root.addView(bar);
-        }
-    }
-
-    void tile(
-        LinearLayout row,
-        String icon,
-        String name,
-        Runnable action) {
-
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER);
-
-        card.setBackground(
-            background(panel, red, 13));
-
-        card.setPadding(
-            dp(8), dp(14), dp(8), dp(14));
-
-        card.addView(text(icon, 32, red));
-        space(card, 7);
-
-        TextView label = heading(name, 15);
-        card.addView(label);
-
-        LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(
-                0, dp(112), 1);
-
-        p.setMargins(dp(4), dp(4), dp(4), dp(4));
-
-        row.addView(card, p);
-        card.setOnClickListener(v -> action.run());
     }
 
     void button(String name, Runnable action) {
@@ -264,7 +387,7 @@ public class MainActivity extends Activity {
         TextView b = heading(name, 15);
 
         b.setPadding(
-            dp(12), dp(17), dp(12), dp(17));
+            dp(12), dp(18), dp(12), dp(18));
 
         b.setBackground(
             background(panel, red, 12));
@@ -278,10 +401,14 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> action.run());
     }
 
-    void home() {
+    void fallbackHome() {
 
         currentPage = "HOME";
         pageLayout("COMMAND CENTRE");
+
+        content.addView(text(
+            "Command Centre artwork not found",
+            16, red));
 
         String[] apps = {
             "Kitting Assistant",
@@ -292,64 +419,22 @@ public class MainActivity extends Activity {
             "Self Help Tips"
         };
 
-        String[] icons = {
-            "\uD83D\uDCE6",
-            "\uD83D\uDCB0",
-            "\uD83C\uDF0A",
-            "\u23F0",
-            "\uD83D\uDD0B",
-            "\uD83E\uDDE0"
-        };
-
-        for (int r = 0; r < 3; r++) {
-
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-
-            for (int c = 0; c < 2; c++) {
-
-                int i = r * 2 + c;
-                String appName = apps[i];
-
-                tile(row, icons[i], appName,
-                    () -> appPage(appName));
-            }
-
-            content.addView(row);
+        for (String name : apps) {
+            button(name, () -> appPage(name));
         }
 
-        space(content, 8);
-
-        button(
-            "\uD83D\uDEE0 WORK TOOLS\nEMPLOYEE BARCODE",
-            this::workTools
-        );
-
-        space(content, 10);
-    }
-
-    Bitmap loadImage(String filename) {
-
-        try (InputStream in =
-            getAssets().open(filename)) {
-
-            return BitmapFactory.decodeStream(in);
-
-        } catch (Exception e) {
-            return null;
-        }
+        button("EMPLOYEE BARCODE", this::workTools);
     }
 
     void appPage(String name) {
 
         currentPage = name;
-        pageLayout(name.toUpperCase());
+        pageLayout(name.toUpperCase(Locale.ROOT));
 
         space(content, 35);
 
         content.addView(text(
-            "App launch connection coming in " +
-            "a future upgrade.",
+            "App launch connection coming in a future upgrade.",
             18, Color.WHITE));
 
         space(content, 30);
@@ -362,21 +447,18 @@ public class MainActivity extends Activity {
         currentPage = "WORK TOOLS";
         pageLayout("WORK TOOLS & QUICK ACCESS");
 
-        content.addView(heading(
-            "EMPLOYEE BARCODE", 21));
+        content.addView(heading("EMPLOYEE BARCODE", 21));
 
-        Bitmap barcode = loadImage(
-            "deathhound_employee_barcode.png");
+        Bitmap barcode =
+            loadImage("deathhound_employee_barcode.png");
 
         if (barcode != null) {
 
             ImageView picture = new ImageView(this);
+
             picture.setImageBitmap(barcode);
             picture.setAdjustViewBounds(true);
-
-            picture.setScaleType(
-                ImageView.ScaleType.FIT_CENTER);
-
+            picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
             picture.setBackgroundColor(Color.WHITE);
 
             picture.setPadding(
@@ -385,8 +467,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams p =
                 new LinearLayout.LayoutParams(-1, -2);
 
-            p.setMargins(
-                0, dp(20), 0, dp(20));
+            p.setMargins(0, dp(20), 0, dp(20));
 
             content.addView(picture, p);
 
@@ -400,9 +481,8 @@ public class MainActivity extends Activity {
         }
 
         content.addView(text(
-            "NEXT3PL EMPLOYEE ACCESS\n" +
-            "Scanner verification pending",
-            15, muted));
+            "NEXT3PL EMPLOYEE ACCESS\nScanner verification pending",
+            15, Color.LTGRAY));
 
         space(content, 20);
 
@@ -446,8 +526,7 @@ public class MainActivity extends Activity {
                 break;
 
             default:
-                description =
-                    "Under development.";
+                description = "Under development.";
         }
 
         space(content, 35);
