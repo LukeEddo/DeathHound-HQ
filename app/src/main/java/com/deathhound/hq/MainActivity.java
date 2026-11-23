@@ -11,7 +11,11 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.*;
 import java.io.InputStream;
 
@@ -23,53 +27,81 @@ public class MainActivity extends Activity {
     final int white = Color.WHITE;
     final int grey = Color.LTGRAY;
 
+    final String homeImage = "deathhound_hq_home.png";
+    final String barcodeImage =
+        "deathhound_employee_barcode.png";
+
     LinearLayout root;
     LinearLayout content;
+    WebView homeWeb;
+    Bitmap homeBitmap;
+    Bitmap headerBitmap;
     String currentPage = "HOME";
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
         getWindow().setSoftInputMode(
-            WindowManager.LayoutParams
-                .SOFT_INPUT_ADJUST_RESIZE);
-
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         home();
     }
 
     int dp(int n) {
         return Math.round(n *
-            getResources()
-                .getDisplayMetrics().density);
+            getResources().getDisplayMetrics().density);
+    }
+
+    Bitmap loadImage(String filename) {
+        try (InputStream in = getAssets().open(filename)) {
+            return BitmapFactory.decodeStream(in);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    void closeHomeArtwork() {
+        if (homeWeb == null) return;
+        ViewGroup parent = (ViewGroup) homeWeb.getParent();
+        if (parent != null) parent.removeView(homeWeb);
+        homeWeb.stopLoading();
+        homeWeb.destroy();
+        homeWeb = null;
+    }
+
+    void createRoot() {
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(bg);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(
+                insets.getSystemWindowInsetLeft(),
+                insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(),
+                insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        setContentView(root);
+        root.requestApplyInsets();
     }
 
     GradientDrawable background(
             int colour, int border, int radius) {
-
         GradientDrawable d = new GradientDrawable();
         d.setColor(colour);
         d.setCornerRadius(dp(radius));
-
-        if (border != 0) {
-            d.setStroke(dp(2), border);
-        }
-
+        if (border != 0) d.setStroke(dp(2), border);
         return d;
     }
 
-    TextView text(
-            String value, int size, int colour) {
-
+    TextView text(String value, int size, int colour) {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(colour);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(
-            dp(10), dp(10), dp(10), dp(10));
+        t.setPadding(dp(10), dp(10), dp(10), dp(10));
         return t;
     }
 
@@ -80,140 +112,80 @@ public class MainActivity extends Activity {
     }
 
     void space(LinearLayout parent, int height) {
-        View v = new View(this);
-        parent.addView(v,
-            new LinearLayout.LayoutParams(
-                1, dp(height)));
+        parent.addView(new View(this),
+            new LinearLayout.LayoutParams(1, dp(height)));
     }
 
-    Bitmap loadImage(String filename) {
-        try (InputStream in =
-                getAssets().open(filename)) {
-            return BitmapFactory.decodeStream(in);
-        } catch (Exception e) {
-            return null;
+    void addHeader() {
+        if (homeBitmap == null) homeBitmap = loadImage(homeImage);
+        if (homeBitmap == null) {
+            TextView brand = heading("DEATHHOUND INDUSTRIES HQ", 23);
+            brand.setTextColor(red);
+            content.addView(brand);
+            return;
         }
-    }
-
-    void addImage(String filename, int height) {
-        Bitmap image = loadImage(filename);
-
-        if (image == null) return;
-
+        if (headerBitmap == null) {
+            headerBitmap = Bitmap.createBitmap(
+                homeBitmap, 0, 0, homeBitmap.getWidth(),
+                Math.max(1, Math.round(homeBitmap.getHeight() * 0.156f)));
+        }
         ImageView picture = new ImageView(this);
-        picture.setImageBitmap(image);
-        picture.setScaleType(
-            ImageView.ScaleType.FIT_CENTER);
+        picture.setImageBitmap(headerBitmap);
         picture.setAdjustViewBounds(true);
-
-        LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(
-                -1, dp(height));
-
-        content.addView(picture, p);
+        picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        picture.setContentDescription("DeathHound Industries HQ");
+        content.addView(picture,
+            new LinearLayout.LayoutParams(-1, -2));
     }
 
     void pageLayout(String title) {
-
-        root = new LinearLayout(this);
-        root.setOrientation(
-            LinearLayout.VERTICAL);
-        root.setBackgroundColor(bg);
-
-        setContentView(root);
-
+        closeHomeArtwork();
+        createRoot();
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-
         root.addView(scroll,
-            new LinearLayout.LayoutParams(
-                -1, -1));
+            new LinearLayout.LayoutParams(-1, -1));
 
         content = new LinearLayout(this);
-        content.setOrientation(
-            LinearLayout.VERTICAL);
-        content.setPadding(
-            dp(16), dp(18), dp(16), dp(32));
-
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(18), dp(16), dp(32));
         scroll.addView(content);
-
-        TextView brand = heading(
-            "DEATHHOUND INDUSTRIES", 23);
-        brand.setTextColor(red);
-        content.addView(brand);
-
-        TextView subtitle = heading(
-            "HQ COMMAND CENTER", 15);
-        content.addView(subtitle);
+        addHeader();
 
         TextClock clock = new TextClock(this);
-        clock.setFormat12Hour(
-            "EEE dd MMM yyyy  h:mm a");
-        clock.setFormat24Hour(
-            "EEE dd MMM yyyy  HH:mm");
+        clock.setFormat12Hour("EEE dd MMM yyyy  h:mm a");
+        clock.setFormat24Hour("EEE dd MMM yyyy  HH:mm");
         clock.setTextColor(grey);
         clock.setTextSize(14);
         clock.setGravity(Gravity.CENTER);
-        clock.setPadding(
-            dp(4), dp(8), dp(4), dp(8));
-
+        clock.setPadding(dp(4), dp(8), dp(4), dp(8));
         content.addView(clock);
-
-        space(content, 10);
-
-        addImage("deathhound_hq.png", 150);
 
         TextView pageTitle = heading(title, 20);
         pageTitle.setTextColor(red);
         content.addView(pageTitle);
-
         space(content, 14);
     }
 
-    void card(
-            String title,
-            String description,
-            Runnable action) {
-
+    void card(String title, String description, Runnable action) {
         LinearLayout box = new LinearLayout(this);
-        box.setOrientation(
-            LinearLayout.VERTICAL);
+        box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setPadding(
-            dp(14), dp(14), dp(14), dp(14));
-
-        box.setBackground(
-            background(panel, red, 18));
+        box.setPadding(dp(14), dp(14), dp(14), dp(14));
+        box.setBackground(background(panel, red, 18));
         box.setElevation(dp(5));
-
-        TextView name = heading(title, 18);
-        box.addView(name);
-
-        if (description != null &&
-                !description.isEmpty()) {
-
-            TextView desc = text(
-                description, 13, grey);
-            box.addView(desc);
+        box.addView(heading(title, 18));
+        if (description != null && !description.isEmpty()) {
+            box.addView(text(description, 13, grey));
         }
-
         LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(
-                -1, -2);
-
-        p.setMargins(
-            dp(2), dp(7), dp(2), dp(7));
-
+            new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(dp(2), dp(7), dp(2), dp(7));
         content.addView(box, p);
-
         box.setClickable(true);
         box.setFocusable(true);
-
         box.setOnClickListener(v -> {
-            if (action != null) {
-                action.run();
-            }
+            if (action != null) action.run();
         });
     }
 
@@ -223,11 +195,8 @@ public class MainActivity extends Activity {
 
     void footer() {
         space(content, 22);
-
-        TextView f = text(
-            "Powered by caffeine and stubbornness.",
-            13, grey);
-        content.addView(f);
+        content.addView(text(
+            "Powered by caffeine and stubbornness.", 13, grey));
     }
 
     void info(String title, String message) {
@@ -240,269 +209,264 @@ public class MainActivity extends Activity {
 
     void openWebsite(String url) {
         try {
-            Intent i = new Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse(url));
-            startActivity(i);
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
-            info("LINK ERROR",
-                "Unable to open the website.");
+            info("LINK ERROR", "Unable to open the website.");
         }
     }
 
+    String hotspot(String route, String label,
+            float left, float top, float width, float height) {
+        return "<a class='tap' href='hq://" + route +
+            "' aria-label='" + label + "' style='left:" + left +
+            "%;top:" + top + "%;width:" + width +
+            "%;height:" + height + "%'></a>";
+    }
+
     void home() {
-
+        closeHomeArtwork();
         currentPage = "HOME";
-        pageLayout("COMMAND CENTER");
+        if (homeBitmap == null) homeBitmap = loadImage(homeImage);
+        if (homeBitmap == null) {
+            fallbackHome();
+            return;
+        }
+        createRoot();
+        content = null;
+        homeWeb = new WebView(this);
+        homeWeb.setBackgroundColor(bg);
+        homeWeb.setHorizontalScrollBarEnabled(false);
+        homeWeb.getSettings().setJavaScriptEnabled(true);
+        homeWeb.getSettings().setDomStorageEnabled(false);
+        homeWeb.getSettings().setAllowFileAccessFromFileURLs(false);
+        homeWeb.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        homeWeb.getSettings().setBlockNetworkLoads(true);
+        homeWeb.getSettings().setTextZoom(100);
+        homeWeb.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (request.isForMainFrame() &&
+                        "hq".equals(uri.getScheme())) {
+                    String route = uri.getHost();
+                    view.post(() -> openHomeLink(route));
+                }
+                return true;
+            }
+        });
+        root.addView(homeWeb,
+            new LinearLayout.LayoutParams(-1, -1));
 
-        card("WORK TOOLS",
-            "Employee barcode and workplace access",
-            this::workTools);
+        boolean use24Hour =
+            android.text.format.DateFormat.is24HourFormat(this);
 
-        card("APPLICATIONS",
-            "DeathHound Android applications",
-            this::applications);
+        String html =
+            "<!doctype html><html><head>" +
+            "<meta name='viewport' content='width=device-width," +
+            "initial-scale=1'>" +
+            "<style>html{background:#080b14}body{margin:0;" +
+            "min-height:100vh;display:flex;align-items:center;" +
+            "background:#080b14}.art{position:relative;width:100%;" +
+            "line-height:0}.art img{display:block;width:100%;height:auto}" +
+            ".tap{position:absolute;display:block;border-radius:14px;" +
+            "-webkit-tap-highlight-color:rgba(255,48,75,.25)}" +
+            ".tap:focus{outline:2px solid #fff}" +
+            ".clock{position:absolute;left:2%;top:15.7%;width:96%;" +
+            "height:2.5%;box-sizing:border-box;padding:0 2%;" +
+            "display:flex;justify-content:space-between;align-items:center;" +
+            "background:#080808;color:white;font:bold 3.1vw sans-serif;" +
+            "line-height:1.1;overflow:hidden}.clock span{white-space:nowrap}" +
+            "</style></head><body><main class='art'>" +
+            "<img src='" + homeImage +
+            "' alt='DeathHound HQ Command Centre'>" +
+            "<div class='clock'><span id='date'></span>" +
+            "<span id='time'></span></div>" +
+            hotspot("kitting", "Kitting Assistant", 4f, 26.5f, 44f, 10.5f) +
+            hotspot("budget", "Beach Budget", 51f, 26.5f, 45f, 10.5f) +
+            hotspot("patrol", "Patrol Roster", 4f, 38.2f, 44f, 9.8f) +
+            hotspot("alarm", "Nurse Jess Alarm", 51f, 38.2f, 45f, 9.8f) +
+            hotspot("fubs", "FUBS RP Edition", 4f, 49.1f, 44f, 10f) +
+            hotspot("tips", "Self Help Tips", 51f, 49.1f, 45f, 10f) +
+            hotspot("worktools", "Employee barcode", 4f, 60.5f, 92f, 9f) +
+            hotspot("home", "Home", 1.5f, 87.6f, 15f, 10.4f) +
+            hotspot("workshop", "Jess Workshop", 18f, 87.6f, 15f, 10.4f) +
+            hotspot("voice", "Jess Voice", 34f, 87.6f, 15f, 10.4f) +
+            hotspot("messages", "Jess Messages", 50.5f, 87.6f, 16f, 10.4f) +
+            hotspot("help", "Jess Help Centre", 68f, 87.6f, 15f, 10.4f) +
+            hotspot("egg", "Jess Easter Egg", 84f, 87.6f, 15f, 10.4f) +
+            "</main><script>function tick(){var now=new Date();" +
+            "document.getElementById('date').textContent=" +
+            "now.toLocaleDateString('en-AU',{weekday:'short'," +
+            "day:'2-digit',month:'short',year:'numeric'});" +
+            "document.getElementById('time').textContent=" +
+            "now.toLocaleTimeString('en-AU',{hour:'2-digit'," +
+            "minute:'2-digit',hour12:" + (!use24Hour) + "});}" +
+            "tick();setInterval(tick,1000);</script></body></html>";
 
-        card("PROJECTS",
-            "Development and future ideas",
-            this::projects);
+        homeWeb.loadDataWithBaseURL(
+            "file:///android_asset/", html, "text/html", "UTF-8", null);
+    }
 
-        card("SURF LIFESAVING",
-            "Patrol and equipment tools",
-            this::surf);
+    void openHomeLink(String route) {
+        if (route == null) return;
+        switch (route) {
+            case "home": home(); break;
+            case "worktools": workTools(); break;
+            case "workshop": applications(); break;
+            case "kitting": appInfo("Kitting Assistant"); break;
+            case "budget": appInfo("Beach Budget Assistant"); break;
+            case "patrol": appInfo("Patrol Roster"); break;
+            case "alarm": appInfo("Nurse Jess Alarm"); break;
+            case "fubs": appInfo("FUBS RP Edition"); break;
+            case "tips": appInfo("Self Help Tips"); break;
+            case "voice":
+                info("JESS VOICE", "Voice tools are not yet linked.");
+                break;
+            case "messages":
+                info("JESS MESSAGES", "Messages are not yet connected.");
+                break;
+            case "help": helpCentre(); break;
+            case "egg": industries(); break;
+        }
+    }
 
-        card("DEATHHOUND INDUSTRIES",
-            "The home of caffeine and stubbornness",
-            this::industries);
-
-        card("SETTINGS",
-            "HQ information and configuration",
-            this::settings);
-
+    void fallbackHome() {
+        pageLayout("COMMAND CENTRE");
+        content.addView(text(
+            "Home artwork could not be loaded: " + homeImage, 15, grey));
+        card("WORK TOOLS", "Employee barcode", this::workTools);
+        card("APPLICATIONS", "DeathHound Android applications", this::applications);
+        card("PROJECTS", "Development and future ideas", this::projects);
+        card("SURF LIFESAVING", "Patrol and equipment tools", this::surf);
+        card("DEATHHOUND INDUSTRIES", "Caffeine and stubbornness", this::industries);
+        card("SETTINGS", "HQ information and configuration", this::settings);
         footer();
     }
 
     void applications() {
-
         currentPage = "APPLICATIONS";
-        pageLayout("APPLICATIONS");
-
-        card("NURSE JESS ALARM",
-            "Wake-up alarm application",
+        pageLayout("JESS WORKSHOP");
+        card("NURSE JESS ALARM", "Wake-up alarm application",
             () -> appInfo("Nurse Jess Alarm"));
-
-        card("BEACH BUDGET",
-            "Personal budget assistant",
+        card("BEACH BUDGET", "Personal budget assistant",
             () -> appInfo("Beach Budget Assistant"));
-
-        card("KITTING ASSISTANT",
-            "Warehouse kitting tools",
+        card("KITTING ASSISTANT", "Warehouse kitting tools",
             () -> appInfo("Kitting Assistant"));
-
-        card("PATROL ROSTER",
-            "Surf lifesaving patrol management",
+        card("PATROL ROSTER", "Surf lifesaving patrol management",
             () -> appInfo("Patrol Roster"));
-
-        card("FUBS RP EDITION",
-            "Power and signal monitoring",
+        card("FUBS RP EDITION", "Power and signal monitoring",
             () -> appInfo("FUBS RP Edition"));
-
+        card("SELF HELP TIPS", "Self-help reminder cards",
+            () -> appInfo("Self Help Tips"));
+        card("PROJECTS", "Development and future ideas", this::projects);
+        card("SURF LIFESAVING", "Patrol and equipment tools", this::surf);
+        card("DEATHHOUND INDUSTRIES", "Caffeine and stubbornness", this::industries);
+        card("SETTINGS", "HQ information and configuration", this::settings);
         button("BACK TO HOME", this::home);
         footer();
     }
 
     void appInfo(String name) {
-        info(name,
-            "Application shortcut is not yet linked.");
+        info(name, "Application shortcut is not yet linked.");
     }
 
     void projects() {
-
         currentPage = "PROJECTS";
         pageLayout("PROJECTS");
-
-        card("ANDROID DEVELOPMENT",
-            "Builds and application projects",
-            () -> info(
-                "ANDROID DEVELOPMENT",
-                "DeathHound Android projects"));
-
-        card("FUTURE IDEAS",
-            "Concepts and new inventions",
-            () -> info(
-                "FUTURE IDEAS",
-                "DeathHound Industries idea collection"));
-
-        card("GITHUB",
-            "Open the development website",
-            () -> openWebsite(
-                "https://github.com"));
-
+        card("ANDROID DEVELOPMENT", "Builds and application projects",
+            () -> info("ANDROID DEVELOPMENT", "DeathHound Android projects"));
+        card("FUTURE IDEAS", "Concepts and new inventions",
+            () -> info("FUTURE IDEAS", "DeathHound Industries idea collection"));
+        card("GITHUB", "Open the development website",
+            () -> openWebsite("https://github.com"));
         button("BACK TO HOME", this::home);
         footer();
     }
 
     void surf() {
-
         currentPage = "SURF";
         pageLayout("SURF LIFESAVING");
-
-        card("PATROL ROSTER",
-            "Patrol schedules and attendance",
+        card("PATROL ROSTER", "Patrol schedules and attendance",
             () -> appInfo("Patrol Roster"));
-
-        card("EQUIPMENT CHECKLIST",
-            "Patrol equipment management",
-            () -> info(
-                "EQUIPMENT",
-                "Equipment checklist module"));
-
+        card("EQUIPMENT CHECKLIST", "Patrol equipment management",
+            () -> info("EQUIPMENT", "Equipment checklist module"));
         button("BACK TO HOME", this::home);
         footer();
     }
 
     void industries() {
-
         currentPage = "INDUSTRIES";
         pageLayout("DEATHHOUND INDUSTRIES");
-
         content.addView(heading(
             "WE DON'T KNOW WHAT WE'RE DOING,\n" +
-            "BUT FUCK ME, WE'RE DOING IT LOUDLY.",
-            18));
-
+            "BUT FUCK ME, WE'RE DOING IT LOUDLY.", 18));
         space(content, 20);
-
         content.addView(text(
-            "Powered by caffeine and stubbornness.",
-            16, red));
-
+            "Powered by caffeine and stubbornness.", 16, red));
         button("BACK TO HOME", this::home);
         footer();
     }
 
     void settings() {
-
         currentPage = "SETTINGS";
         pageLayout("SETTINGS");
+        card("ABOUT DEATHHOUND HQ", "Android command centre",
+            () -> info("DEATHHOUND HQ", "DeathHound Industries\nAndroid Edition"));
+        button("BACK TO HOME", this::home);
+        footer();
+    }
 
-        card("ABOUT DEATHHOUND HQ",
-            "Android command centre",
-            () -> info(
-                "DEATHHOUND HQ",
-                "DeathHound Industries\nAndroid Edition"));
-
+    void helpCentre() {
+        currentPage = "HELP";
+        pageLayout("JESS HELP CENTRE");
+        card("EMPLOYEE BARCODE", "Open your scanner barcode", this::workTools);
+        card("WORKSHOP", "Applications and projects", this::applications);
+        card("SETTINGS", "About DeathHound HQ", this::settings);
         button("BACK TO HOME", this::home);
         footer();
     }
 
     void workTools() {
-
         currentPage = "WORK TOOLS";
         pageLayout("WORK TOOLS & QUICK ACCESS");
-
-        content.addView(
-            heading("EMPLOYEE BARCODE", 21));
-
-        Bitmap barcode = loadImage(
-            "deathhound_employee_barcode.png");
-
+        content.addView(heading("EMPLOYEE BARCODE", 21));
+        Bitmap barcode = loadImage(barcodeImage);
         if (barcode != null) {
-
             ImageView picture = new ImageView(this);
             picture.setImageBitmap(barcode);
             picture.setAdjustViewBounds(true);
-            picture.setScaleType(
-                ImageView.ScaleType.FIT_CENTER);
+            picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
             picture.setBackgroundColor(white);
-            picture.setPadding(
-                dp(12), dp(20),
-                dp(12), dp(20));
-
+            picture.setPadding(dp(12), dp(20), dp(12), dp(20));
+            picture.setContentDescription("NEXT3PL employee barcode");
             LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(
-                    -1, -2);
-
-            p.setMargins(
-                0, dp(20), 0, dp(20));
-
+                new LinearLayout.LayoutParams(-1, -2);
+            p.setMargins(0, dp(20), 0, dp(20));
             content.addView(picture, p);
-
-        } else {
-
             content.addView(text(
-                "Barcode image not found",
-                18, red));
+                "NEXT3PL EMPLOYEE ACCESS\n" +
+                "Scanner verification successful", 15, grey));
+        } else {
+            content.addView(text("Barcode image not found", 18, red));
         }
-
-        content.addView(text(
-            "NEXT3PL EMPLOYEE ACCESS\n" +
-            "Scanner verification successful",
-            15, grey));
-
-        space(content, 18);
-
-        LinearLayout accessRow =
-            new LinearLayout(this);
-
-        accessRow.setOrientation(
-            LinearLayout.HORIZONTAL);
-        accessRow.setGravity(Gravity.CENTER);
-
-        String[] sites = {
-            "MINTO", "INGLEBURN"
-        };
-
-        for (String site : sites) {
-
-            TextView access = heading(site, 14);
-            access.setPadding(
-                dp(8), dp(17),
-                dp(8), dp(17));
-
-            access.setBackground(
-                background(panel, red, 12));
-
-            LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(
-                    0, -2, 1);
-
-            p.setMargins(
-                dp(4), 0, dp(4), 0);
-
-            accessRow.addView(access, p);
-
-            access.setOnClickListener(v -> {
-
-                String type =
-                    site.equals("MINTO")
-                    ? "MIFARE Classic 1K"
-                    : "MIFARE DESFire EV3";
-
-                info(
-                    site + " ACCESS CARD",
-                    "Card type: " + type +
-                    "\n\nMobile door access requires " +
-                    "authorised credentials from " +
-                    "the workplace access system.");
-            });
-        }
-
-        content.addView(accessRow);
-
         space(content, 24);
-
         button("BACK TO HOME", this::home);
         footer();
     }
 
     @Override
     public void onBackPressed() {
-
-        if (currentPage.equals("HOME")) {
+        if ("HOME".equals(currentPage)) {
             super.onBackPressed();
         } else {
             home();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        closeHomeArtwork();
+        super.onDestroy();
     }
 }
