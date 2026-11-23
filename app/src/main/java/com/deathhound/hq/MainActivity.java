@@ -2,6 +2,8 @@ package com.deathhound.hq;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -9,31 +11,39 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.*;
 import java.io.InputStream;
-import java.util.Locale;
 
 public class MainActivity extends Activity {
 
     final int bg = Color.rgb(8, 11, 20);
     final int red = Color.rgb(255, 48, 75);
     final int panel = Color.rgb(33, 23, 32);
+    final int white = Color.WHITE;
+    final int grey = Color.LTGRAY;
 
     LinearLayout root;
     LinearLayout content;
     String currentPage = "HOME";
 
     @Override
-    public void onCreate(Bundle b) {
-        super.onCreate(b);
+    public void onCreate(Bundle state) {
+        super.onCreate(state);
+
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
+        getWindow().setSoftInputMode(
+            WindowManager.LayoutParams
+                .SOFT_INPUT_ADJUST_RESIZE);
+
         home();
     }
 
     int dp(int n) {
         return Math.round(n *
-            getResources().getDisplayMetrics().density);
+            getResources()
+                .getDisplayMetrics().density);
     }
 
     GradientDrawable background(
@@ -44,23 +54,27 @@ public class MainActivity extends Activity {
         d.setCornerRadius(dp(radius));
 
         if (border != 0) {
-            d.setStroke(dp(1), border);
+            d.setStroke(dp(2), border);
         }
+
         return d;
     }
 
-    TextView text(String value, int size, int colour) {
+    TextView text(
+            String value, int size, int colour) {
+
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(colour);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(10), dp(10), dp(10), dp(10));
+        t.setPadding(
+            dp(10), dp(10), dp(10), dp(10));
         return t;
     }
 
     TextView heading(String value, int size) {
-        TextView t = text(value, size, Color.WHITE);
+        TextView t = text(value, size, white);
         t.setTypeface(null, Typeface.BOLD);
         return t;
     }
@@ -68,7 +82,8 @@ public class MainActivity extends Activity {
     void space(LinearLayout parent, int height) {
         View v = new View(this);
         parent.addView(v,
-            new LinearLayout.LayoutParams(1, dp(height)));
+            new LinearLayout.LayoutParams(
+                1, dp(height)));
     }
 
     Bitmap loadImage(String filename) {
@@ -80,10 +95,29 @@ public class MainActivity extends Activity {
         }
     }
 
+    void addImage(String filename, int height) {
+        Bitmap image = loadImage(filename);
+
+        if (image == null) return;
+
+        ImageView picture = new ImageView(this);
+        picture.setImageBitmap(image);
+        picture.setScaleType(
+            ImageView.ScaleType.FIT_CENTER);
+        picture.setAdjustViewBounds(true);
+
+        LinearLayout.LayoutParams p =
+            new LinearLayout.LayoutParams(
+                -1, dp(height));
+
+        content.addView(picture, p);
+    }
+
     void pageLayout(String title) {
 
         root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        root.setOrientation(
+            LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
 
         setContentView(root);
@@ -93,17 +127,19 @@ public class MainActivity extends Activity {
         scroll.setClipToPadding(false);
 
         root.addView(scroll,
-            new LinearLayout.LayoutParams(-1, -1));
+            new LinearLayout.LayoutParams(
+                -1, -1));
 
         content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
+        content.setOrientation(
+            LinearLayout.VERTICAL);
         content.setPadding(
-            dp(18), dp(22), dp(18), dp(35));
+            dp(16), dp(18), dp(16), dp(32));
 
         scroll.addView(content);
 
         TextView brand = heading(
-            "DEATHHOUND INDUSTRIES", 24);
+            "DEATHHOUND INDUSTRIES", 23);
         brand.setTextColor(red);
         content.addView(brand);
 
@@ -111,67 +147,107 @@ public class MainActivity extends Activity {
             "HQ COMMAND CENTER", 15);
         content.addView(subtitle);
 
-        space(content, 8);
-
         TextClock clock = new TextClock(this);
-        clock.setFormat12Hour("EEE dd MMM yyyy  h:mm a");
-        clock.setFormat24Hour("EEE dd MMM yyyy  HH:mm");
-        clock.setTextColor(Color.LTGRAY);
+        clock.setFormat12Hour(
+            "EEE dd MMM yyyy  h:mm a");
+        clock.setFormat24Hour(
+            "EEE dd MMM yyyy  HH:mm");
+        clock.setTextColor(grey);
         clock.setTextSize(14);
         clock.setGravity(Gravity.CENTER);
+        clock.setPadding(
+            dp(4), dp(8), dp(4), dp(8));
+
         content.addView(clock);
 
-        space(content, 16);
+        space(content, 10);
 
-        ImageView logo = new ImageView(this);
-        Bitmap wolf = loadImage("deathhound_hq.png");
+        addImage("deathhound_hq.png", 150);
 
-        if (wolf != null) {
-            logo.setImageBitmap(wolf);
-            logo.setScaleType(
-                ImageView.ScaleType.FIT_CENTER);
-            content.addView(logo,
-                new LinearLayout.LayoutParams(
-                    -1, dp(160)));
-        }
-
-        TextView titleView = heading(title, 20);
-        titleView.setTextColor(red);
-        content.addView(titleView);
+        TextView pageTitle = heading(title, 20);
+        pageTitle.setTextColor(red);
+        content.addView(pageTitle);
 
         space(content, 14);
     }
 
-    void button(String label, Runnable action) {
+    void card(
+            String title,
+            String description,
+            Runnable action) {
 
-        TextView b = heading(label, 17);
-        b.setBackground(background(panel, red, 12));
-        b.setPadding(
-            dp(12), dp(19), dp(12), dp(19));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(
+            LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(
+            dp(14), dp(14), dp(14), dp(14));
+
+        box.setBackground(
+            background(panel, red, 18));
+        box.setElevation(dp(5));
+
+        TextView name = heading(title, 18);
+        box.addView(name);
+
+        if (description != null &&
+                !description.isEmpty()) {
+
+            TextView desc = text(
+                description, 13, grey);
+            box.addView(desc);
+        }
 
         LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(-1, -2);
-        p.setMargins(0, dp(6), 0, dp(6));
+            new LinearLayout.LayoutParams(
+                -1, -2);
 
-        content.addView(b, p);
-        b.setOnClickListener(v -> action.run());
+        p.setMargins(
+            dp(2), dp(7), dp(2), dp(7));
+
+        content.addView(box, p);
+
+        box.setClickable(true);
+        box.setFocusable(true);
+
+        box.setOnClickListener(v -> {
+            if (action != null) {
+                action.run();
+            }
+        });
     }
 
-    void info(String message) {
+    void button(String label, Runnable action) {
+        card(label, "", action);
+    }
+
+    void footer() {
+        space(content, 22);
+
+        TextView f = text(
+            "Powered by caffeine and stubbornness.",
+            13, grey);
+        content.addView(f);
+    }
+
+    void info(String title, String message) {
         new android.app.AlertDialog.Builder(this)
-            .setTitle("DEATHHOUND HQ")
+            .setTitle(title)
             .setMessage(message)
             .setPositiveButton("OK", null)
             .show();
     }
 
-    void footer() {
-        space(content, 25);
-
-        TextView f = text(
-            "Powered by caffeine and stubbornness.",
-            13, Color.LTGRAY);
-        content.addView(f);
+    void openWebsite(String url) {
+        try {
+            Intent i = new Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse(url));
+            startActivity(i);
+        } catch (Exception e) {
+            info("LINK ERROR",
+                "Unable to open the website.");
+        }
     }
 
     void home() {
@@ -179,18 +255,29 @@ public class MainActivity extends Activity {
         currentPage = "HOME";
         pageLayout("COMMAND CENTER");
 
-        content.addView(text(
-            "Welcome to DeathHound HQ",
-            18, Color.WHITE));
+        card("WORK TOOLS",
+            "Employee barcode and workplace access",
+            this::workTools);
 
-        space(content, 15);
+        card("APPLICATIONS",
+            "DeathHound Android applications",
+            this::applications);
 
-        button("WORK TOOLS", this::workTools);
-        button("APPLICATIONS", this::applications);
-        button("PROJECTS", this::projects);
-        button("SURF LIFESAVING", this::surf);
-        button("DEATHHOUND INDUSTRIES", this::industries);
-        button("SETTINGS", this::settings);
+        card("PROJECTS",
+            "Development and future ideas",
+            this::projects);
+
+        card("SURF LIFESAVING",
+            "Patrol and equipment tools",
+            this::surf);
+
+        card("DEATHHOUND INDUSTRIES",
+            "The home of caffeine and stubbornness",
+            this::industries);
+
+        card("SETTINGS",
+            "HQ information and configuration",
+            this::settings);
 
         footer();
     }
@@ -200,28 +287,33 @@ public class MainActivity extends Activity {
         currentPage = "APPLICATIONS";
         pageLayout("APPLICATIONS");
 
-        button("NURSE JESS ALARM", () ->
-            appInfo("Nurse Jess Alarm"));
+        card("NURSE JESS ALARM",
+            "Wake-up alarm application",
+            () -> appInfo("Nurse Jess Alarm"));
 
-        button("BEACH BUDGET", () ->
-            appInfo("Beach Budget Assistant"));
+        card("BEACH BUDGET",
+            "Personal budget assistant",
+            () -> appInfo("Beach Budget Assistant"));
 
-        button("KITTING ASSISTANT", () ->
-            appInfo("Kitting Assistant"));
+        card("KITTING ASSISTANT",
+            "Warehouse kitting tools",
+            () -> appInfo("Kitting Assistant"));
 
-        button("PATROL ROSTER", () ->
-            appInfo("Patrol Roster"));
+        card("PATROL ROSTER",
+            "Surf lifesaving patrol management",
+            () -> appInfo("Patrol Roster"));
 
-        button("FUBS RP EDITION", () ->
-            appInfo("FUBS RP Edition"));
+        card("FUBS RP EDITION",
+            "Power and signal monitoring",
+            () -> appInfo("FUBS RP Edition"));
 
         button("BACK TO HOME", this::home);
         footer();
     }
 
     void appInfo(String name) {
-        info(name +
-            "\n\nApplication shortcut is not yet linked.");
+        info(name,
+            "Application shortcut is not yet linked.");
     }
 
     void projects() {
@@ -229,14 +321,22 @@ public class MainActivity extends Activity {
         currentPage = "PROJECTS";
         pageLayout("PROJECTS");
 
-        button("ANDROID DEVELOPMENT", () ->
-            info("DeathHound Android projects"));
+        card("ANDROID DEVELOPMENT",
+            "Builds and application projects",
+            () -> info(
+                "ANDROID DEVELOPMENT",
+                "DeathHound Android projects"));
 
-        button("FUTURE IDEAS", () ->
-            info("DeathHound Industries future ideas"));
+        card("FUTURE IDEAS",
+            "Concepts and new inventions",
+            () -> info(
+                "FUTURE IDEAS",
+                "DeathHound Industries idea collection"));
 
-        button("GITHUB", () ->
-            openWebsite("https://github.com"));
+        card("GITHUB",
+            "Open the development website",
+            () -> openWebsite(
+                "https://github.com"));
 
         button("BACK TO HOME", this::home);
         footer();
@@ -247,11 +347,15 @@ public class MainActivity extends Activity {
         currentPage = "SURF";
         pageLayout("SURF LIFESAVING");
 
-        button("PATROL ROSTER", () ->
-            appInfo("Patrol Roster"));
+        card("PATROL ROSTER",
+            "Patrol schedules and attendance",
+            () -> appInfo("Patrol Roster"));
 
-        button("EQUIPMENT CHECKLIST", () ->
-            info("Equipment checklist module"));
+        card("EQUIPMENT CHECKLIST",
+            "Patrol equipment management",
+            () -> info(
+                "EQUIPMENT",
+                "Equipment checklist module"));
 
         button("BACK TO HOME", this::home);
         footer();
@@ -282,24 +386,14 @@ public class MainActivity extends Activity {
         currentPage = "SETTINGS";
         pageLayout("SETTINGS");
 
-        content.addView(text(
-            "DeathHound HQ\nAndroid Edition",
-            17, Color.WHITE));
+        card("ABOUT DEATHHOUND HQ",
+            "Android command centre",
+            () -> info(
+                "DEATHHOUND HQ",
+                "DeathHound Industries\nAndroid Edition"));
 
         button("BACK TO HOME", this::home);
         footer();
-    }
-
-    void openWebsite(String url) {
-        try {
-            android.content.Intent intent =
-                new android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(url));
-            startActivity(intent);
-        } catch (Exception e) {
-            info("Unable to open website.");
-        }
     }
 
     void workTools() {
@@ -320,18 +414,22 @@ public class MainActivity extends Activity {
             picture.setAdjustViewBounds(true);
             picture.setScaleType(
                 ImageView.ScaleType.FIT_CENTER);
-            picture.setBackgroundColor(Color.WHITE);
+            picture.setBackgroundColor(white);
             picture.setPadding(
-                dp(12), dp(20), dp(12), dp(20));
+                dp(12), dp(20),
+                dp(12), dp(20));
 
             LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(-1, -2);
+                new LinearLayout.LayoutParams(
+                    -1, -2);
+
             p.setMargins(
                 0, dp(20), 0, dp(20));
 
             content.addView(picture, p);
 
         } else {
+
             content.addView(text(
                 "Barcode image not found",
                 18, red));
@@ -339,13 +437,14 @@ public class MainActivity extends Activity {
 
         content.addView(text(
             "NEXT3PL EMPLOYEE ACCESS\n" +
-            "Scanner verification pending",
-            15, Color.LTGRAY));
+            "Scanner verification successful",
+            15, grey));
 
         space(content, 18);
 
         LinearLayout accessRow =
             new LinearLayout(this);
+
         accessRow.setOrientation(
             LinearLayout.HORIZONTAL);
         accessRow.setGravity(Gravity.CENTER);
@@ -356,35 +455,36 @@ public class MainActivity extends Activity {
 
         for (String site : sites) {
 
-            TextView card = heading(site, 14);
-            card.setPadding(
-                dp(8), dp(15), dp(8), dp(15));
-            card.setBackground(
-                background(panel, red, 10));
+            TextView access = heading(site, 14);
+            access.setPadding(
+                dp(8), dp(17),
+                dp(8), dp(17));
+
+            access.setBackground(
+                background(panel, red, 12));
 
             LinearLayout.LayoutParams p =
                 new LinearLayout.LayoutParams(
                     0, -2, 1);
+
             p.setMargins(
                 dp(4), 0, dp(4), 0);
 
-            accessRow.addView(card, p);
+            accessRow.addView(access, p);
 
-            card.setOnClickListener(v -> {
+            access.setOnClickListener(v -> {
 
-                String type = site.equals("MINTO")
+                String type =
+                    site.equals("MINTO")
                     ? "MIFARE Classic 1K"
                     : "MIFARE DESFire EV3";
 
-                new android.app.AlertDialog.Builder(this)
-                    .setTitle(site + " ACCESS CARD")
-                    .setMessage(
-                        "Card type: " + type +
-                        "\n\nMobile door access requires " +
-                        "authorised credentials from " +
-                        "the workplace access system.")
-                    .setPositiveButton("OK", null)
-                    .show();
+                info(
+                    site + " ACCESS CARD",
+                    "Card type: " + type +
+                    "\n\nMobile door access requires " +
+                    "authorised credentials from " +
+                    "the workplace access system.");
             });
         }
 
@@ -398,6 +498,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+
         if (currentPage.equals("HOME")) {
             super.onBackPressed();
         } else {
