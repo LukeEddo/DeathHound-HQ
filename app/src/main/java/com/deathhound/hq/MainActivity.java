@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
 
     final String homeImage = "deathhound_hq_home.png";
     final String messagesImage = "sdj_message_window.png";
+    final String workshopImage = "sdj_workshop_window.png";
     final String barcodeImage =
         "deathhound_employee_barcode.png";
 
@@ -350,6 +351,9 @@ public class MainActivity extends Activity {
             case "home": home(); break;
             case "worktools": workTools(); break;
             case "workshop": applications(); break;
+            case "projects": projects(); break;
+            case "industries": industries(); break;
+            case "settings": settings(); break;
             case "kitting": appInfo("Kitting Assistant"); break;
             case "budget": appInfo("Beach Budget Assistant"); break;
             case "patrol": appInfo("Patrol Roster"); break;
@@ -381,26 +385,136 @@ public class MainActivity extends Activity {
     }
 
     void applications() {
+        closeHomeArtwork();
         currentPage = "APPLICATIONS";
-        pageLayout("JESS WORKSHOP");
-        card("NURSE JESS ALARM", "Wake-up alarm application",
-            () -> appInfo("Nurse Jess Alarm"));
-        card("BEACH BUDGET", "Personal budget assistant",
-            () -> appInfo("Beach Budget Assistant"));
-        card("KITTING ASSISTANT", "Warehouse kitting tools",
-            () -> appInfo("Kitting Assistant"));
-        card("PATROL ROSTER", "Surf lifesaving patrol management",
-            () -> appInfo("Patrol Roster"));
-        card("FUBS RP EDITION", "Power and signal monitoring",
-            () -> appInfo("FUBS RP Edition"));
-        card("SELF HELP TIPS", "Self-help reminder cards",
-            () -> appInfo("Self Help Tips"));
-        card("PROJECTS", "Development and future ideas", this::projects);
-        card("SURF LIFESAVING", "Patrol and equipment tools", this::surf);
-        card("DEATHHOUND INDUSTRIES", "Caffeine and stubbornness", this::industries);
-        card("SETTINGS", "HQ information and configuration", this::settings);
-        button("BACK TO HOME", this::home);
-        footer();
+        createRoot();
+        content = null;
+        homeWeb = new WebView(this);
+        homeWeb.setBackgroundColor(Color.BLACK);
+        homeWeb.setHorizontalScrollBarEnabled(false);
+        homeWeb.getSettings().setJavaScriptEnabled(true);
+        homeWeb.getSettings().setDomStorageEnabled(false);
+        homeWeb.getSettings().setAllowFileAccessFromFileURLs(false);
+        homeWeb.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        homeWeb.getSettings().setBlockNetworkLoads(true);
+        homeWeb.getSettings().setTextZoom(100);
+        homeWeb.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (request.isForMainFrame() && "hq".equals(uri.getScheme())) {
+                    view.post(() -> openHomeLink(uri.getHost()));
+                }
+                return true;
+            }
+        });
+        root.addView(homeWeb, new LinearLayout.LayoutParams(-1, -1));
+        homeWeb.loadDataWithBaseURL("file:///android_asset/",
+            workshopHtml(), "text/html", "UTF-8", null);
+    }
+
+    String workshopHtml() {
+        boolean use24Hour = android.text.format.DateFormat.is24HourFormat(this);
+        return """
+            <!doctype html><html lang="en-AU"><head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <style>
+            *{box-sizing:border-box}[hidden]{display:none!important}
+            body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+              background:#000;color:white;font-family:Arial,sans-serif}
+            .art{position:relative;width:100%;max-width:600px;line-height:0}
+            .canvas-image{display:block;width:100%;height:auto}
+            .tap{position:absolute;display:block;border:0;border-radius:14px;background:transparent;
+              padding:0;cursor:pointer;-webkit-tap-highlight-color:rgba(255,48,75,.25)}
+            .tap:focus-visible,.app-link:focus-visible{outline:2px solid white;outline-offset:-4px}
+            .clock{position:absolute;left:0;top:14.4%;height:3%;width:100%;padding:0 3.2%;
+              display:flex;justify-content:space-between;align-items:center;background:#080808;
+              color:white;font-size:clamp(12px,3.6vw,24px);font-weight:700;font-style:italic;
+              line-height:1.1;pointer-events:none;z-index:2;overflow:hidden}
+            .clock span{white-space:nowrap}
+            .menu-toggle{z-index:6}
+            .shade{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;
+              background:rgba(0,0,0,.45);z-index:5;cursor:default}
+            .app-menu{position:absolute;left:3%;top:35.6%;width:94%;max-height:49%;
+              overflow:auto;padding:6px;border:2px solid #ff283b;border-radius:16px;
+              background:linear-gradient(#202024,#050505);box-shadow:0 0 10px #f22;
+              z-index:7;line-height:1.35;overscroll-behavior:contain}
+            .app-link{display:block;min-height:54px;padding:10px 12px;border-bottom:1px solid #68202a;
+              border-radius:9px;color:white;text-decoration:none;-webkit-tap-highlight-color:#8e1020}
+            .app-link:last-child{border-bottom:0}
+            .app-link strong{display:block;font-size:clamp(14px,3.8vw,20px);font-style:italic}
+            .app-link span{display:block;margin-top:3px;font-size:clamp(12px,3.2vw,15px);color:#ddd}
+            .app-link:hover,.app-link:focus{background:#4a0711}
+            </style></head><body>
+            <main class="art">
+              <img class="canvas-image" src="__WORKSHOP_IMAGE__" alt="SDJ Workshop">
+              <div class="clock"><span id="workshop-date"></span><span id="workshop-time"></span></div>
+              <button class="tap menu-toggle" id="apps-toggle" type="button" aria-label="Apps"
+                aria-haspopup="menu" aria-expanded="false" aria-controls="apps-menu"
+                style="left:2.5%;top:28.3%;width:95%;height:7.2%"></button>
+              <a class="tap" href="hq://projects" aria-label="Projects"
+                style="left:2.5%;top:36.25%;width:95%;height:7.1%"></a>
+              <a class="tap" href="hq://industries" aria-label="DeathHound Industries"
+                style="left:2.5%;top:44.2%;width:95%;height:8.1%"></a>
+              <a class="tap" href="hq://settings" aria-label="Settings"
+                style="left:2.5%;top:53%;width:95%;height:7.1%"></a>
+              <nav aria-label="HQ navigation">
+                <a class="tap" href="hq://home" aria-label="Home (SDJ)" style="left:2%;top:88.2%;width:14.6%;height:10.1%"></a>
+                <a class="tap" href="hq://workshop" aria-label="SDJ Workshop" aria-current="page" style="left:18.5%;top:88.2%;width:14.9%;height:10.1%"></a>
+                <a class="tap" href="hq://voice" aria-label="SDJ Voice" style="left:34.8%;top:88.2%;width:14.6%;height:10.1%"></a>
+                <a class="tap" href="hq://messages" aria-label="SDJ Messages" style="left:51.3%;top:88.2%;width:14.9%;height:10.1%"></a>
+                <a class="tap" href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;top:88.2%;width:14.7%;height:10.1%"></a>
+                <a class="tap" href="hq://egg" aria-label="SDJ Easter Egg" style="left:84.1%;top:88.2%;width:14.2%;height:10.1%"></a>
+              </nav>
+              __MESSAGE_BADGE__
+              <button class="shade" id="apps-shade" type="button" aria-label="Close apps menu" tabindex="-1" hidden></button>
+              <section class="app-menu" id="apps-menu" role="menu" aria-label="Apps" hidden>
+                <a class="app-link" href="hq://alarm" role="menuitem" tabindex="-1"><strong>NURSE JESS ALARM</strong><span>Wake-up alarm application</span></a>
+                <a class="app-link" href="hq://budget" role="menuitem" tabindex="-1"><strong>BEACH BUDGET</strong><span>Personal budget assistant</span></a>
+                <a class="app-link" href="hq://kitting" role="menuitem" tabindex="-1"><strong>KITTING ASSISTANT</strong><span>Warehouse kitting tools</span></a>
+                <a class="app-link" href="hq://patrol" role="menuitem" tabindex="-1"><strong>PATROL ROSTER</strong><span>Patrol schedules and attendance</span></a>
+                <a class="app-link" href="hq://fubs" role="menuitem" tabindex="-1"><strong>FUBS RP EDITION</strong><span>Power and signal monitoring</span></a>
+              </section>
+            </main>
+            <script>
+            const toggle=document.getElementById('apps-toggle'),menu=document.getElementById('apps-menu');
+            const shade=document.getElementById('apps-shade'),items=[...menu.querySelectorAll('[role="menuitem"]')];
+            function closeApps(focus){
+              menu.hidden=true;shade.hidden=true;toggle.setAttribute('aria-expanded','false');
+              if(focus!==false)toggle.focus();
+            }
+            function openApps(){menu.hidden=false;shade.hidden=false;toggle.setAttribute('aria-expanded','true');items[0].focus();}
+            toggle.onclick=()=>menu.hidden?openApps():closeApps();shade.onclick=()=>closeApps();
+            window.closeWorkshopMenu=()=>{if(menu.hidden)return false;closeApps();return true;};
+            items.forEach(item=>item.addEventListener('click',()=>closeApps(false)));
+            toggle.addEventListener('keydown',event=>{
+              if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();event.stopPropagation();openApps();
+                if(event.key==='ArrowUp')items[items.length-1].focus();}
+            });
+            document.addEventListener('keydown',event=>{
+              if(menu.hidden)return;
+              const index=items.indexOf(document.activeElement);
+              if(event.key==='Escape'){event.preventDefault();closeApps();}
+              else if(event.key==='Tab')closeApps();
+              else if(event.key==='ArrowDown'){event.preventDefault();items[(index+1)%items.length].focus();}
+              else if(event.key==='ArrowUp'){event.preventDefault();items[(index+items.length-1)%items.length].focus();}
+              else if(event.key==='Home'){event.preventDefault();items[0].focus();}
+              else if(event.key==='End'){event.preventDefault();items[items.length-1].focus();}
+            });
+            function tickWorkshop(){
+              const now=new Date();
+              document.getElementById('workshop-date').textContent=now.toLocaleDateString('en-AU',
+                {weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+              document.getElementById('workshop-time').textContent=now.toLocaleTimeString('en-AU',
+                {hour:'2-digit',minute:'2-digit',hour12:__HOUR12__});
+            }
+            tickWorkshop();setInterval(tickWorkshop,1000);
+            </script></body></html>
+            """.replace("__WORKSHOP_IMAGE__", workshopImage)
+               .replace("__MESSAGE_BADGE__", messageBadge(88f))
+               .replace("__HOUR12__", String.valueOf(!use24Hour));
     }
 
     void appInfo(String name) {
@@ -1122,7 +1236,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if ("MESSAGES".equals(currentPage) && homeWeb != null) {
+        if ("APPLICATIONS".equals(currentPage) && homeWeb != null) {
+            homeWeb.evaluateJavascript(
+                "window.closeWorkshopMenu ? window.closeWorkshopMenu() : false",
+                result -> { if (!"true".equals(result)) home(); });
+        } else if ("MESSAGES".equals(currentPage) && homeWeb != null) {
             homeWeb.evaluateJavascript(
                 "window.closeMessageOverlay ? window.closeMessageOverlay() : false",
                 result -> { if (!"true".equals(result)) home(); });
