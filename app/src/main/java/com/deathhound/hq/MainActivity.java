@@ -365,14 +365,18 @@ public class MainActivity extends Activity {
             case "patrol": appInfo("Patrol Roster"); break;
             case "alarm": appInfo("Nurse Jess Alarm"); break;
             case "fubs": appInfo("FUBS RP Edition"); break;
-            case "tips": appInfo("Self Help Tips"); break;
+            case "tips":
+    selfHelp();
+    break;
             case "voice":
                 info("JESS VOICE", "Voice tools are not yet linked.");
                 break;
             case "messages":
                 messages();
                 break;
-            case "help": selfHelp(); break;
+            case "help":
+    selfHelp();
+    break;
             case "egg": easterEggs(); break;
         }
     }
