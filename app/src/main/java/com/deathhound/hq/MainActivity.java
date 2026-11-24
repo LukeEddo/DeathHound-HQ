@@ -303,11 +303,15 @@ public class MainActivity extends Activity {
             "<style>html{background:#080b14}body{margin:0;" +
             "min-height:100vh;display:flex;align-items:center;" +
             "background:#080b14}.art{position:relative;width:100%;" +
-            "line-height:0}.art img{display:block;width:100%;height:auto}" +
+            "line-height:0;isolation:isolate}.art img{display:block;width:100%;height:auto}" +
             ".tap{position:absolute;display:block;border-radius:14px;" +
             "-webkit-tap-highlight-color:rgba(255,48,75,.25)}" +
             ".tap:focus{outline:none}" +
             ".tap:focus-visible{outline:2px solid #fff;outline-offset:-4px}" +
+            ".home-active{background:linear-gradient(160deg," +
+            "rgba(230,0,28,.75),rgba(120,0,16,.45));" +
+            "box-shadow:inset 0 0 12px rgba(255,30,45,.55);" +
+            "mix-blend-mode:screen}" +
             ".clock{position:absolute;left:0;top:14.4%;width:100%;" +
             "height:3%;box-sizing:border-box;padding:0 4%;" +
             "display:flex;justify-content:space-between;align-items:center;" +
@@ -326,7 +330,8 @@ public class MainActivity extends Activity {
             hotspot("fubs", "FUBS RP Edition", 3f, 67.7f, 46f, 7.3f) +
             hotspot("tips", "Self Help Tips", 51f, 67.7f, 46f, 7.3f) +
             hotspot("worktools", "Employee barcode", 3f, 75.8f, 94f, 7.9f) +
-            hotspot("home", "Home", 2f, 86.2f, 14.6f, 10.2f) +
+            hotspot("home", "Home", 2f, 86.2f, 14.6f, 10.2f)
+                .replace("class='tap'", "class='tap home-active' aria-current='page'") +
             hotspot("workshop", "Jess Workshop", 18.5f, 86.2f, 14.9f, 10.2f) +
             hotspot("voice", "Jess Voice", 34.8f, 86.2f, 14.6f, 10.2f) +
             hotspot("messages", "Jess Messages", 51.3f, 86.2f, 14.9f, 10.2f) +
