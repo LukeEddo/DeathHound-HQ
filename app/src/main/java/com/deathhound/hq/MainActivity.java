@@ -644,7 +644,7 @@ public class MainActivity extends Activity {
 
     void selfHelp() {
         closeHomeArtwork();
-        currentPage = "SELF HELP";
+        currentPage = "TIPS";
         createRoot();
         content = null;
         homeWeb = new WebView(this);
