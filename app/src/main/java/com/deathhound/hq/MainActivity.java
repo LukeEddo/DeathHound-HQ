@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     final String homeImage = "deathhound_hq_home.png";
     final String messagesImage = "sdj_message_window.png";
     final String workshopImage = "sdj_workshop_window.png";
+    final String eggsImage = "sdj_easter_eggs_screen.png";
     final String barcodeImage =
         "deathhound_employee_barcode.png";
 
@@ -367,7 +368,7 @@ public class MainActivity extends Activity {
                 messages();
                 break;
             case "help": selfHelp(); break;
-            case "egg": industries(); break;
+            case "egg": easterEggs(); break;
         }
     }
 
@@ -1150,6 +1151,323 @@ public class MainActivity extends Activity {
                .replace("__NOTES__", messageNotes().toString().replace("<", "\\u003c"));
     }
 
+    SharedPreferences eggPreferences() {
+        return getSharedPreferences("sdj_easter_eggs", MODE_PRIVATE);
+    }
+
+    JSONArray eggRecords() {
+        SharedPreferences preferences = eggPreferences();
+        String stored = preferences.getString("entries", null);
+        if (stored != null) {
+            try {
+                return new JSONArray(stored);
+            } catch (Exception e) {
+                return new JSONArray();
+            }
+        }
+        JSONArray records = new JSONArray();
+        try {
+            long now = System.currentTimeMillis();
+            JSONObject mug = new JSONObject();
+            mug.put("id", "git-happens");
+            mug.put("name", "Git Happens");
+            mug.put("app", "DeathHound HQ");
+            mug.put("trigger", "Touch the coffee mug.");
+            mug.put("effect", "A shower of Easter eggs falls from the top of the screen.");
+            mug.put("status", "planned");
+            mug.put("created", now);
+            mug.put("updated", now);
+            records.put(mug);
+            preferences.edit().putString("entries", records.toString()).apply();
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+        return records;
+    }
+
+    public final class EggStore {
+        @JavascriptInterface
+        public boolean save(String json) {
+            try {
+                if (json == null || json.length() > 1000000) return false;
+                JSONArray input = new JSONArray(json);
+                if (input.length() > 200) return false;
+                JSONArray clean = new JSONArray();
+                Set<String> ids = new HashSet<>();
+                for (int i = 0; i < input.length(); i++) {
+                    JSONObject row = input.getJSONObject(i);
+                    String id = row.getString("id");
+                    String name = row.getString("name").trim();
+                    String app = row.getString("app").trim();
+                    String trigger = row.getString("trigger");
+                    String effect = row.getString("effect");
+                    String status = row.getString("status");
+                    long created = row.getLong("created");
+                    long updated = row.getLong("updated");
+                    if (!id.matches("[A-Za-z0-9-]{1,80}") || !ids.add(id) ||
+                            name.isEmpty() || name.length() > 120 ||
+                            app.isEmpty() || app.length() > 80 ||
+                            trigger.length() > 1000 || effect.length() > 2000 ||
+                            created <= 0 || updated <= 0 ||
+                            !("planned".equals(status) || "testing".equals(status) ||
+                              "working".equals(status))) return false;
+                    JSONObject record = new JSONObject();
+                    record.put("id", id);
+                    record.put("name", name);
+                    record.put("app", app);
+                    record.put("trigger", trigger);
+                    record.put("effect", effect);
+                    record.put("status", status);
+                    record.put("created", created);
+                    record.put("updated", updated);
+                    clean.put(record);
+                }
+                return eggPreferences().edit()
+                    .putString("entries", clean.toString()).commit();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    void easterEggs() {
+        closeHomeArtwork();
+        currentPage = "EASTER EGGS";
+        createRoot();
+        content = null;
+        homeWeb = new WebView(this);
+        homeWeb.setBackgroundColor(Color.BLACK);
+        homeWeb.setHorizontalScrollBarEnabled(false);
+        homeWeb.getSettings().setJavaScriptEnabled(true);
+        homeWeb.getSettings().setDomStorageEnabled(false);
+        homeWeb.getSettings().setAllowFileAccessFromFileURLs(false);
+        homeWeb.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        homeWeb.getSettings().setBlockNetworkLoads(true);
+        homeWeb.getSettings().setTextZoom(100);
+        homeWeb.addJavascriptInterface(new EggStore(), "HQEggs");
+        homeWeb.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (request.isForMainFrame() && "hq".equals(uri.getScheme())) {
+                    view.post(() -> openHomeLink(uri.getHost()));
+                }
+                return true;
+            }
+        });
+        root.addView(homeWeb, new LinearLayout.LayoutParams(-1, -1));
+        homeWeb.loadDataWithBaseURL("file:///android_asset/",
+            easterEggsHtml(), "text/html", "UTF-8", null);
+    }
+
+    String easterEggsHtml() {
+        boolean use24Hour = android.text.format.DateFormat.is24HourFormat(this);
+        return """
+            <!doctype html><html lang="en-AU"><head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <style>
+            *{box-sizing:border-box}[hidden]{display:none!important}
+            body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+              background:black;color:white;font-family:Arial,sans-serif}
+            button,input,textarea,select{font:inherit}button,a{-webkit-tap-highlight-color:#75101b}
+            button{color:inherit;cursor:pointer}
+            button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+              outline:2px solid white;outline-offset:2px}
+            .canvas{position:relative;width:100%;max-width:600px;line-height:0}
+            .canvas-image{display:block;width:100%;height:auto}
+            .tap{position:absolute;display:block;border:0;padding:0;border-radius:12px;background:transparent}
+            .clock{position:absolute;left:0;top:14.4%;height:3%;width:100%;padding:0 3.2%;
+              display:flex;justify-content:space-between;align-items:center;background:#080808;
+              color:white;font-size:clamp(12px,3.6vw,24px);font-weight:bold;font-style:italic;
+              line-height:1.1;pointer-events:none;overflow:hidden;z-index:2}
+            .clock span{white-space:nowrap}
+            .top-control{z-index:6}
+            .shade{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;
+              background:rgba(0,0,0,.5);z-index:5}
+            .menu{position:absolute;left:3%;top:34.3%;width:62%;max-height:48%;overflow:auto;
+              z-index:7;padding:6px;border:2px solid #ff263b;border-radius:14px;
+              background:linear-gradient(#202024,#050505);box-shadow:0 0 10px #e22;line-height:1.35}
+            .entry{display:block;width:100%;min-height:54px;padding:12px 10px;text-align:left;
+              border:0;border-bottom:1px solid #74202b;border-radius:8px;background:transparent}
+            .entry:last-child{border-bottom:0}.entry:hover,.entry:focus{background:#4a0711}
+            .entry strong{display:block;font-size:clamp(14px,3.8vw,20px);font-style:italic;overflow-wrap:anywhere}
+            .entry span{display:block;font-size:12px;color:#ddd;margin-top:4px;overflow-wrap:anywhere}
+            .empty{padding:12px;margin:0;font-size:15px;color:#ddd}
+            .modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+              padding:14px;background:rgba(0,0,0,.9);line-height:1.4}
+            .sheet{width:100%;max-width:560px;max-height:90vh;overflow:auto;padding:18px;
+              border:2px solid #ff263b;border-radius:20px;background:linear-gradient(#19191d,#050506);
+              box-shadow:0 0 12px #d11}
+            .sheet h2{margin:0 0 12px;font-size:24px;font-style:italic;overflow-wrap:anywhere}
+            .sheet label{display:block;margin:12px 0;font-size:15px;font-weight:700}
+            input,textarea,select{display:block;width:100%;padding:11px;margin-top:6px;
+              border:1px solid #aaa;border-radius:9px;background:#000;color:white;font-size:16px;line-height:1.4}
+            textarea{resize:vertical;min-height:78px}select{min-height:46px}
+            .hint{font-size:14px;color:#ddd}.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+            .control{flex:1 1 40%;min-height:46px;padding:10px 8px;border:1px solid white;
+              border-radius:10px;background:linear-gradient(#28282c,#050505);font-size:14px;font-weight:900}
+            .primary{background:linear-gradient(#ee2438,#95000e);box-shadow:0 0 5px #f22}
+            .details{margin:12px 0}.details dt{font-size:14px;color:#ffb3bd;font-weight:bold;margin-top:14px}
+            .details dd{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+            .status{display:inline-block;padding:5px 10px;border:1px solid #ff3445;border-radius:20px;
+              background:#33070c;font-weight:bold;font-size:14px}
+            .error{color:#ffb6bd;font-size:14px;margin:10px 0}
+            .confirm{margin-top:16px;padding-top:12px;border-top:1px solid #ff3445}
+            </style></head><body>
+            <main class="canvas" id="egg-canvas">
+              <img class="canvas-image" src="__EGG_IMAGE__" alt="SDJ Easter Eggs">
+              <div class="clock"><span id="egg-date"></span><span id="egg-time"></span></div>
+              <button class="tap top-control" id="egg-toggle" aria-label="Current Easter eggs"
+                aria-haspopup="menu" aria-controls="egg-menu" aria-expanded="false"
+                style="left:2.8%;top:28.6%;width:61.6%;height:5.3%"></button>
+              <button class="tap top-control" id="egg-add" aria-label="Add Easter egg"
+                style="left:66.3%;top:28.6%;width:30.8%;height:5.3%"></button>
+              <nav aria-label="HQ navigation">
+                <a class="tap" href="hq://home" aria-label="Home (SDJ)" style="left:2%;top:90.05%;width:14.6%;height:9.45%"></a>
+                <a class="tap" href="hq://workshop" aria-label="SDJ Workshop" style="left:18.5%;top:90.05%;width:14.9%;height:9.45%"></a>
+                <a class="tap" href="hq://voice" aria-label="SDJ Voice" style="left:34.8%;top:90.05%;width:14.6%;height:9.45%"></a>
+                <a class="tap" href="hq://messages" aria-label="SDJ Messages" style="left:51.3%;top:90.05%;width:14.9%;height:9.45%"></a>
+                <a class="tap" href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;top:90.05%;width:14.7%;height:9.45%"></a>
+                <a class="tap" href="hq://egg" aria-label="SDJ Easter Egg" aria-current="page" style="left:84.1%;top:90.05%;width:14.2%;height:9.45%"></a>
+              </nav>
+              __MESSAGE_BADGE__
+              <button class="shade" id="egg-shade" aria-label="Close Easter eggs menu" tabindex="-1" hidden></button>
+              <section class="menu" id="egg-menu" role="menu" aria-label="Current Easter eggs" hidden></section>
+            </main>
+            <div class="modal" id="egg-editor" hidden role="dialog" aria-modal="true" aria-labelledby="egg-editor-title">
+              <form class="sheet" id="egg-form">
+                <h2 id="egg-editor-title">ADD EASTER EGG</h2>
+                <p class="hint">Keep the idea and trigger here for a future build.</p>
+                <label>Name<input id="entry-name" maxlength="120" required autocomplete="off"></label>
+                <label>App<input id="entry-app" maxlength="80" required autocomplete="off"></label>
+                <label>Trigger<textarea id="entry-trigger" rows="2" maxlength="1000"></textarea></label>
+                <label>What happens<textarea id="entry-effect" rows="3" maxlength="2000"></textarea></label>
+                <label>Status<select id="entry-status"><option value="planned">Planned</option>
+                  <option value="testing">Ready to test</option><option value="working">Working</option></select></label>
+                <p class="error" id="egg-form-error" role="alert"></p>
+                <div class="controls"><button class="control" id="egg-cancel" type="button">CANCEL</button>
+                  <button class="control primary" type="submit">SAVE EGG</button></div>
+              </form>
+            </div>
+            <div class="modal" id="egg-reader" hidden role="dialog" aria-modal="true" aria-labelledby="egg-read-name">
+              <section class="sheet">
+                <h2 id="egg-read-name"></h2><span class="status" id="egg-read-status"></span>
+                <dl class="details"><dt>App</dt><dd id="egg-read-app"></dd>
+                  <dt>Trigger</dt><dd id="egg-read-trigger"></dd><dt>What happens</dt><dd id="egg-read-effect"></dd></dl>
+                <p class="error" id="egg-read-error" role="alert"></p>
+                <div class="controls"><button class="control" id="egg-edit">EDIT</button>
+                  <button class="control" id="egg-delete">DELETE</button>
+                  <button class="control primary" id="egg-close">CLOSE</button></div>
+                <div class="confirm" id="egg-delete-confirm" hidden><strong>Delete this Easter egg entry?</strong>
+                  <div class="controls"><button class="control" id="egg-keep">KEEP ENTRY</button>
+                    <button class="control primary" id="egg-confirm-delete">DELETE ENTRY</button></div></div>
+              </section>
+            </div>
+            <script>
+            let eggs=__EGGS__,activeId=null,editingId=null;
+            const e=id=>document.getElementById(id),toggle=e('egg-toggle'),menu=e('egg-menu'),shade=e('egg-shade');
+            const statusName=value=>({planned:'Planned',testing:'Ready to test',working:'Working'}[value]||'Planned');
+            const menuItems=()=>[...menu.querySelectorAll('[role="menuitem"]')];
+            function renderEggs(){
+              menu.textContent='';
+              eggs.forEach(record=>{
+                const button=document.createElement('button');button.type='button';button.className='entry';
+                button.setAttribute('role','menuitem');button.tabIndex=-1;button.dataset.eggId=record.id;
+                const name=document.createElement('strong'),description=document.createElement('span');
+                name.textContent=record.name;description.textContent=record.app+' • '+statusName(record.status);
+                button.append(name,description);button.onclick=()=>openEgg(record.id);menu.appendChild(button);
+              });
+              if(!eggs.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='No entries added yet.';menu.appendChild(empty);}
+            }
+            function persistEggs(next,errorId){
+              try{
+                if(!window.HQEggs||!window.HQEggs.save(JSON.stringify(next)))throw new Error('save');
+                eggs=next;renderEggs();return true;
+              }catch(error){e(errorId).textContent='Could not save your changes. Please try again.';return false;}
+            }
+            function closeEggMenu(focus){menu.hidden=true;shade.hidden=true;toggle.setAttribute('aria-expanded','false');if(focus!==false)toggle.focus();}
+            function openEggMenu(){menu.hidden=false;shade.hidden=false;toggle.setAttribute('aria-expanded','true');(menuItems()[0]||toggle).focus();}
+            function modal(id,visible){e(id).hidden=!visible;e('egg-canvas').inert=!e('egg-editor').hidden||!e('egg-reader').hidden;}
+            function closeEggReader(){modal('egg-reader',false);activeId=null;toggle.focus();}
+            function closeEggEditor(){modal('egg-editor',false);editingId=null;e('egg-add').focus();}
+            function openEgg(id){
+              const record=eggs.find(item=>item.id===id);if(!record)return;
+              closeEggMenu(false);activeId=id;e('egg-read-name').textContent=record.name;
+              e('egg-read-app').textContent=record.app;e('egg-read-status').textContent=statusName(record.status);
+              e('egg-read-trigger').textContent=record.trigger||'Not set yet.';
+              e('egg-read-effect').textContent=record.effect||'Not set yet.';
+              e('egg-read-error').textContent='';e('egg-delete-confirm').hidden=true;
+              modal('egg-reader',true);e('egg-close').focus();
+            }
+            function editEgg(record){
+              closeEggMenu(false);modal('egg-reader',false);activeId=null;editingId=record?record.id:null;
+              e('egg-editor-title').textContent=record?'EDIT EASTER EGG':'ADD EASTER EGG';
+              e('entry-name').value=record?record.name:'';e('entry-app').value=record?record.app:'DeathHound HQ';
+              e('entry-trigger').value=record?record.trigger:'';e('entry-effect').value=record?record.effect:'';
+              e('entry-status').value=record?record.status:'planned';e('egg-form-error').textContent='';
+              modal('egg-editor',true);e('entry-name').focus();
+            }
+            window.closeEggOverlay=()=>{
+              if(!e('egg-reader').hidden&&!e('egg-delete-confirm').hidden){e('egg-delete-confirm').hidden=true;e('egg-delete').focus();return true;}
+              if(!e('egg-editor').hidden){closeEggEditor();return true;}
+              if(!e('egg-reader').hidden){closeEggReader();return true;}
+              if(!menu.hidden){closeEggMenu();return true;}
+              return false;
+            };
+            toggle.onclick=()=>menu.hidden?openEggMenu():closeEggMenu();shade.onclick=()=>closeEggMenu();
+            e('egg-add').onclick=()=>editEgg(null);e('egg-cancel').onclick=closeEggEditor;
+            e('egg-close').onclick=closeEggReader;e('egg-edit').onclick=()=>editEgg(eggs.find(item=>item.id===activeId));
+            e('egg-delete').onclick=()=>{e('egg-delete-confirm').hidden=false;e('egg-keep').focus();};
+            e('egg-keep').onclick=()=>{e('egg-delete-confirm').hidden=true;e('egg-delete').focus();};
+            e('egg-confirm-delete').onclick=()=>{if(persistEggs(eggs.filter(item=>item.id!==activeId),'egg-read-error'))closeEggReader();};
+            e('egg-form').onsubmit=event=>{
+              event.preventDefault();const name=e('entry-name').value.trim(),app=e('entry-app').value.trim();
+              if(!name||!app){e('egg-form-error').textContent='Add a name and app for this Easter egg.';(!name?e('entry-name'):e('entry-app')).focus();return;}
+              const existing=eggs.find(item=>item.id===editingId),now=Date.now();
+              if(!existing&&eggs.length>=200){e('egg-form-error').textContent='The list is full. Delete an entry before adding another.';return;}
+              const record={id:existing?existing.id:'egg-'+now.toString(36)+'-'+Math.random().toString(36).slice(2,10),
+                name,app,trigger:e('entry-trigger').value,effect:e('entry-effect').value,status:e('entry-status').value,
+                created:existing?existing.created:now,updated:now};
+              const next=existing?eggs.map(item=>item.id===record.id?record:item):[...eggs,record];
+              if(persistEggs(next,'egg-form-error')){closeEggEditor();openEgg(record.id);}
+            };
+            toggle.addEventListener('keydown',event=>{
+              if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();event.stopPropagation();openEggMenu();
+                const items=menuItems();if(event.key==='ArrowUp'&&items.length)items[items.length-1].focus();}
+            });
+            document.addEventListener('keydown',event=>{
+              if(event.key==='Escape'){if(window.closeEggOverlay())event.preventDefault();return;}
+              const overlay=!e('egg-editor').hidden?e('egg-editor'):!e('egg-reader').hidden?e('egg-reader'):null;
+              if(overlay){
+                if(event.key==='Tab'){
+                  const fields=[...overlay.querySelectorAll('button,input,textarea,select')].filter(field=>field.getClientRects().length);
+                  const first=fields[0],last=fields[fields.length-1];
+                  if(event.shiftKey&&document.activeElement===first){last.focus();event.preventDefault();}
+                  else if(!event.shiftKey&&document.activeElement===last){first.focus();event.preventDefault();}
+                }
+                return;
+              }
+              if(menu.hidden)return;
+              const items=menuItems(),index=items.indexOf(document.activeElement);
+              if(event.key==='Tab'){closeEggMenu();return;}if(!items.length)return;
+              if(event.key==='ArrowDown'){event.preventDefault();items[(index+1)%items.length].focus();}
+              else if(event.key==='ArrowUp'){event.preventDefault();items[(index+items.length-1)%items.length].focus();}
+              else if(event.key==='Home'){event.preventDefault();items[0].focus();}
+              else if(event.key==='End'){event.preventDefault();items[items.length-1].focus();}
+            });
+            function tickEggs(){const now=new Date();
+              e('egg-date').textContent=now.toLocaleDateString('en-AU',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+              e('egg-time').textContent=now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hour12:__HOUR12__});}
+            renderEggs();tickEggs();setInterval(tickEggs,1000);
+            </script></body></html>
+            """.replace("__EGG_IMAGE__", eggsImage)
+               .replace("__MESSAGE_BADGE__", messageBadge(90f))
+               .replace("__HOUR12__", String.valueOf(!use24Hour))
+               .replace("__EGGS__", eggRecords().toString().replace("<", "\\u003c"));
+    }
+
     void projects() {
         currentPage = "PROJECTS";
         pageLayout("PROJECTS");
@@ -1236,7 +1554,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if ("APPLICATIONS".equals(currentPage) && homeWeb != null) {
+        if ("EASTER EGGS".equals(currentPage) && homeWeb != null) {
+            homeWeb.evaluateJavascript(
+                "window.closeEggOverlay ? window.closeEggOverlay() : false",
+                result -> { if (!"true".equals(result)) home(); });
+        } else if ("APPLICATIONS".equals(currentPage) && homeWeb != null) {
             homeWeb.evaluateJavascript(
                 "window.closeWorkshopMenu ? window.closeWorkshopMenu() : false",
                 result -> { if (!"true".equals(result)) home(); });
