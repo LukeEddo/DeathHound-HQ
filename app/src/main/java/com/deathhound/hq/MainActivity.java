@@ -740,6 +740,10 @@ public class MainActivity extends Activity {
             .dock{position:relative;overflow:hidden;padding-top:22%;background:black}
             .dock img{position:absolute;top:0;left:0;width:100%;height:auto;transform:translateY(-85.7%)}
             .dock a{position:absolute;top:4.4%;height:90.3%;border-radius:14px;display:block}
+.dock a[aria-current="page"]{
+  background:linear-gradient(160deg,rgba(230,0,28,.75),rgba(120,0,16,.45));
+  box-shadow:inset 0 0 12px rgba(255,30,45,.55);
+  mix-blend-mode:screen}
             </style></head><body><main class="screen">
             <header class="brand"><img src="__HOME__" alt="DeathHound Industries HQ"></header>
             <h1 class="banner"><svg class="bulb" viewBox="0 0 24 30" aria-hidden="true">
@@ -772,7 +776,7 @@ public class MainActivity extends Activity {
               <a href="hq://workshop" aria-label="SDJ Workshop" style="left:18.5%;width:14.9%"></a>
               <a href="hq://voice" aria-label="SDJ Voice" style="left:34.8%;width:14.6%"></a>
               <a href="hq://messages" aria-label="SDJ Messages" style="left:51.3%;width:14.9%"></a>
-              <a href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;width:14.7%"></a>
+              <a href="hq://help" aria-label="SDJ Help Centre" aria-current="page" style="left:67.8%;width:14.7%"></a>
               <a href="hq://egg" aria-label="SDJ Easter Egg" style="left:84.1%;width:14.2%"></a>
               __MESSAGE_BADGE__
             </nav></main>
