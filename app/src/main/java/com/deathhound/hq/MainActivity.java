@@ -2,6 +2,8 @@ package com.deathhound.hq;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Bitmap;
@@ -370,7 +372,75 @@ public class MainActivity extends Activity {
     }
 
     void appInfo(String name) {
-        info(name, "Application shortcut is not yet linked.");
+        String[][] targets;
+
+        switch (name) {
+            case "Nurse Jess Alarm":
+                targets = new String[][] {{
+                    "com.deathhound.nursejessalarm",
+                    "com.deathhound.nursejessalarm.MainActivity"
+                }};
+                break;
+
+            case "Beach Budget Assistant":
+                targets = new String[][] {{
+                    "com.beachbudget.assistant",
+                    "com.beachbudget.assistant.MainActivity"
+                }};
+                break;
+
+            case "Patrol Roster":
+                targets = new String[][] {{
+                    "com.deathhound.patrol",
+                    "com.deathhound.patrol.MainActivity"
+                }};
+                break;
+
+            case "FUBS RP Edition":
+                targets = new String[][] {{
+                    "au.com.deathhound.widget",
+                    "au.com.deathhound.widget.MainActivity"
+                }};
+                break;
+
+            case "Kitting Assistant":
+                targets = new String[][] {
+                    {
+                        "au.com.deathhound.qantaskitting.logintest",
+                        "au.com.deathhound.qantaskitting.MainActivity"
+                    },
+                    {
+                        "au.com.deathhound.qantaskitting",
+                        "au.com.deathhound.qantaskitting.MainActivity"
+                    }
+                };
+                break;
+
+            default:
+                info(name, "Application shortcut is not yet linked.");
+                return;
+        }
+
+        for (String[] target : targets) {
+            Intent launch = Intent.makeMainActivity(
+                new ComponentName(target[0], target[1]));
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK |
+                Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+
+            try {
+                startActivity(launch);
+                return;
+            } catch (ActivityNotFoundException e) {
+                // Try another verified build of this app, if available.
+            } catch (SecurityException e) {
+                info(name, "Android blocked this shortcut. " +
+                    "Try opening the app from your phone's app drawer.");
+                return;
+            }
+        }
+
+        info(name, "This app could not be opened. " +
+            "Check that it is installed on this phone.");
     }
 
     void projects() {
