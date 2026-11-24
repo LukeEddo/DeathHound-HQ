@@ -19,11 +19,13 @@ import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
 import android.widget.*;
 import java.io.InputStream;
 import java.util.HashSet;
 import java.util.Set;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
 
@@ -34,6 +36,7 @@ public class MainActivity extends Activity {
     final int grey = Color.LTGRAY;
 
     final String homeImage = "deathhound_hq_home.png";
+    final String messagesImage = "sdj_message_window.png";
     final String barcodeImage =
         "deathhound_employee_barcode.png";
 
@@ -327,6 +330,7 @@ public class MainActivity extends Activity {
             hotspot("messages", "Jess Messages", 51.3f, 86.2f, 14.9f, 10.2f) +
             hotspot("help", "Jess Help Centre", 67.8f, 86.2f, 14.7f, 10.2f) +
             hotspot("egg", "Jess Easter Egg", 84.1f, 86.2f, 14.2f, 10.2f) +
+            messageBadge(86f) +
             "</main><script>function tick(){var now=new Date();" +
             "document.getElementById('date').textContent=" +
             "now.toLocaleDateString('en-AU',{weekday:'short'," +
@@ -356,7 +360,7 @@ public class MainActivity extends Activity {
                 info("JESS VOICE", "Voice tools are not yet linked.");
                 break;
             case "messages":
-                info("JESS MESSAGES", "Messages are not yet connected.");
+                messages();
                 break;
             case "help": selfHelp(); break;
             case "egg": industries(); break;
@@ -646,6 +650,7 @@ public class MainActivity extends Activity {
               <a href="hq://messages" aria-label="SDJ Messages" style="left:51.3%;width:14.9%"></a>
               <a href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;width:14.7%"></a>
               <a href="hq://egg" aria-label="SDJ Easter Egg" style="left:84.1%;width:14.2%"></a>
+              __MESSAGE_BADGE__
             </nav></main>
             <script>
             const tips=__TIPS__,saved=new Set(__SAVED__);
@@ -699,7 +704,336 @@ public class MainActivity extends Activity {
             """.replace("__HOME__", homeImage)
                .replace("__TIPS__", cards.toString().replace("<", "\\u003c"))
                .replace("__SAVED__", saved.toString())
+               .replace("__MESSAGE_BADGE__", messageBadge(0f))
                .replace("__INDEX__", String.valueOf(daily));
+    }
+
+    SharedPreferences messagePreferences() {
+        return getSharedPreferences("sdj_messages", MODE_PRIVATE);
+    }
+
+    JSONArray messageNotes() {
+        try {
+            return new JSONArray(messagePreferences().getString("notes", "[]"));
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    int unreadMessageCount() {
+        JSONArray notes = messageNotes();
+        int unread = 0;
+        for (int i = 0; i < notes.length(); i++) {
+            JSONObject note = notes.optJSONObject(i);
+            if (note != null && !note.optBoolean("read", false)) unread++;
+        }
+        return unread;
+    }
+
+    String messageBadge(float top) {
+        int unread = unreadMessageCount();
+        if (unread == 0) return "";
+        return "<span aria-label='" + unread + " unread notes' style='" +
+            "position:absolute;z-index:3;left:63%;top:" + top +
+            "%;padding:2px 5px;border:1px solid white;border-radius:99px;" +
+            "background:#d40017;color:white;font:bold 12px Arial;" +
+            "line-height:1.2;pointer-events:none'>" +
+            (unread > 99 ? "99+" : String.valueOf(unread)) + "</span>";
+    }
+
+    // This bridge is added only to the local Messages screen.
+    // No notes are created until the user presses SAVE NOTE.
+    public final class MessageStore {
+        @JavascriptInterface
+        public boolean save(String json) {
+            try {
+                if (json == null || json.length() > 2200000) return false;
+                JSONArray input = new JSONArray(json);
+                if (input.length() > 200) return false;
+                JSONArray clean = new JSONArray();
+                Set<String> ids = new HashSet<>();
+                for (int i = 0; i < input.length(); i++) {
+                    JSONObject row = input.getJSONObject(i);
+                    String id = row.getString("id");
+                    String title = row.getString("title").trim();
+                    String body = row.getString("body");
+                    long created = row.getLong("created");
+                    long updated = row.getLong("updated");
+                    if (!id.matches("[A-Za-z0-9-]{1,80}") || !ids.add(id) ||
+                            title.isEmpty() || title.length() > 120 ||
+                            body.length() > 10000 || created <= 0 || updated <= 0) {
+                        return false;
+                    }
+                    JSONObject note = new JSONObject();
+                    note.put("id", id);
+                    note.put("title", title);
+                    note.put("body", body);
+                    note.put("created", created);
+                    note.put("updated", updated);
+                    note.put("read", row.getBoolean("read"));
+                    note.put("saved", row.getBoolean("saved"));
+                    clean.put(note);
+                }
+                return messagePreferences().edit()
+                    .putString("notes", clean.toString()).commit();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    void messages() {
+        closeHomeArtwork();
+        currentPage = "MESSAGES";
+        createRoot();
+        content = null;
+        homeWeb = new WebView(this);
+        homeWeb.setBackgroundColor(Color.BLACK);
+        homeWeb.setHorizontalScrollBarEnabled(false);
+        homeWeb.getSettings().setJavaScriptEnabled(true);
+        homeWeb.getSettings().setDomStorageEnabled(false);
+        homeWeb.getSettings().setAllowFileAccessFromFileURLs(false);
+        homeWeb.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        homeWeb.getSettings().setBlockNetworkLoads(true);
+        homeWeb.getSettings().setTextZoom(100);
+        homeWeb.addJavascriptInterface(new MessageStore(), "HQNotes");
+        homeWeb.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (request.isForMainFrame() && "hq".equals(uri.getScheme())) {
+                    view.post(() -> openHomeLink(uri.getHost()));
+                }
+                return true;
+            }
+        });
+        root.addView(homeWeb, new LinearLayout.LayoutParams(-1, -1));
+        homeWeb.loadDataWithBaseURL("file:///android_asset/",
+            messagesHtml(), "text/html", "UTF-8", null);
+    }
+
+    String messagesHtml() {
+        return """
+            <!doctype html><html lang="en-AU"><head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <style>
+            *{box-sizing:border-box}[hidden]{display:none!important}
+            body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;
+              min-height:100vh;display:flex;align-items:center;justify-content:center}
+            button,a{-webkit-tap-highlight-color:rgba(255,35,50,.25)}
+            button{font:inherit;cursor:pointer;color:inherit}
+            button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
+              outline:2px solid white;outline-offset:2px}
+            .canvas{position:relative;width:100%;max-width:600px;line-height:0}
+            .canvas-image{display:block;width:100%;height:auto}
+            .hit{position:absolute;display:block;border:0;background:transparent;
+              border-radius:12px;padding:0;text-decoration:none}
+            .counter{position:absolute;left:4.5%;top:21.7%;width:40%;height:3.5%;
+              display:flex;align-items:center;margin:0;background:#000;
+              font-size:clamp(12px,3.5vw,23px);font-weight:700;font-style:italic;line-height:1.1}
+            .filter{position:absolute;top:27.15%;height:4.6%;width:31%;
+              border:2px solid #ccc;border-radius:clamp(8px,2.2vw,15px);
+              background:linear-gradient(#29292c,#050505 65%,#171719);color:#fff;
+              box-shadow:inset 0 0 3px #fff;font-size:clamp(14px,4.6vw,28px);
+              line-height:1;font-weight:900;font-style:italic;text-shadow:1px 1px #555}
+            .filter.active{border-color:#fff;background:linear-gradient(#ff2838,#9f000b 65%,#e60018);
+              box-shadow:0 0 5px #fff,0 0 10px #f22,inset 0 0 5px #fff}
+            .notes{position:absolute;left:2.5%;top:33%;width:95%;height:32.8%;
+              overflow:auto;overscroll-behavior:contain;line-height:1.35;scrollbar-width:thin}
+            .message{display:grid;grid-template-columns:14px minmax(0,1fr) 18px;gap:8px;
+              width:100%;padding:12px 10px;margin:0 0 10px;text-align:left;
+              border:2px solid #ff263b;border-radius:15px;background:linear-gradient(#151519,#000);
+              box-shadow:0 0 5px #a11;color:white;min-height:80px}
+            .message strong{display:block;font-size:clamp(16px,4.6vw,24px);font-style:italic;
+              overflow-wrap:anywhere}
+            .message .preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+              overflow:hidden;font-size:clamp(13px,3.5vw,18px);white-space:pre-line;overflow-wrap:anywhere}
+            .message time{display:block;margin-top:6px;font-size:12px;color:#bbb}
+            .dot{height:9px;width:9px;background:#f22;border-radius:50%;margin-top:6px;box-shadow:0 0 4px #f22}
+            .mark{color:#ff3445;font-size:20px;font-weight:bold;line-height:1.1}
+            .arrow{align-self:center;color:#ff263b;font-size:24px;font-weight:bold}
+            .badge{position:absolute;left:62.3%;top:88%;z-index:2;min-width:22px;
+              padding:3px 5px;border:1px solid white;border-radius:99px;background:#c60015;
+              color:white;font:bold 13px Arial;line-height:1.1;text-align:center;pointer-events:none}
+            .modal{position:fixed;inset:0;z-index:10;display:flex;align-items:center;
+              justify-content:center;padding:14px;background:rgba(0,0,0,.88);line-height:1.4}
+            .sheet{width:100%;max-width:560px;max-height:90vh;overflow:auto;padding:18px;
+              border:2px solid #ff263b;border-radius:20px;background:linear-gradient(#17171b,#050506);
+              box-shadow:0 0 12px #e11}
+            .sheet h2{margin:0 0 14px;font-size:24px;font-style:italic;overflow-wrap:anywhere}
+            .sheet label{display:block;margin:12px 0;font-weight:700}
+            .sheet input,.sheet textarea{display:block;width:100%;margin-top:6px;padding:12px;
+              border:1px solid #a8a8ad;border-radius:9px;background:#000;color:white;font:16px Arial}
+            .sheet textarea{min-height:150px;resize:vertical;line-height:1.45}
+            .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+            .control{flex:1 1 40%;min-height:46px;padding:10px 8px;border:1px solid white;
+              border-radius:10px;background:linear-gradient(#28282c,#050505);font-size:14px;font-weight:900}
+            .primary{background:linear-gradient(#ee2438,#95000e);box-shadow:0 0 5px #f22}
+            .body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.5}
+            .date{color:#bbb;font-size:13px}.error{color:#ffb6bd;font-size:14px;margin:10px 0}
+            .confirm{margin-top:16px;padding-top:12px;border-top:1px solid #ff3445}
+            </style></head><body>
+            <main class="canvas" id="canvas">
+              <img class="canvas-image" src="__MESSAGE_IMAGE__" alt="SDJ Messages">
+              <p class="counter" id="counter" aria-live="polite">0 unread • 0 notes</p>
+              <button class="hit" id="new-note" aria-label="New note"
+                style="left:55.6%;top:21.7%;width:41.5%;height:4.1%"></button>
+              <button class="filter active" data-filter="all" aria-pressed="true" style="left:2.5%">ALL</button>
+              <button class="filter" data-filter="unread" aria-pressed="false" style="left:35.25%">UNREAD</button>
+              <button class="filter" data-filter="saved" aria-pressed="false" style="left:68%">SAVED</button>
+              <section class="notes" id="notes" aria-label="Notes" aria-live="polite"></section>
+              <nav aria-label="HQ navigation">
+                <a class="hit" href="hq://home" aria-label="Home (SDJ)" style="left:2%;top:88.2%;width:14.6%;height:10.1%"></a>
+                <a class="hit" href="hq://workshop" aria-label="SDJ Workshop" style="left:18.5%;top:88.2%;width:14.9%;height:10.1%"></a>
+                <a class="hit" href="hq://voice" aria-label="SDJ Voice" style="left:34.8%;top:88.2%;width:14.6%;height:10.1%"></a>
+                <a class="hit" href="hq://messages" aria-label="SDJ Messages" aria-current="page" style="left:51.3%;top:88.2%;width:14.9%;height:10.1%"></a>
+                <a class="hit" href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;top:88.2%;width:14.7%;height:10.1%"></a>
+                <a class="hit" href="hq://egg" aria-label="SDJ Easter Egg" style="left:84.1%;top:88.2%;width:14.2%;height:10.1%"></a>
+              </nav>
+              <span class="badge" id="badge" hidden></span>
+            </main>
+            <div class="modal" id="editor" hidden role="dialog" aria-modal="true" aria-labelledby="editor-heading">
+              <form class="sheet" id="note-form">
+                <h2 id="editor-heading">NEW NOTE</h2>
+                <label>Title<input id="note-title" maxlength="120" required autocomplete="off"></label>
+                <label>Note<textarea id="note-body" maxlength="10000"></textarea></label>
+                <p class="error" id="editor-error" role="alert"></p>
+                <div class="controls"><button class="control" type="button" id="cancel-note">CANCEL</button>
+                  <button class="control primary" type="submit">SAVE NOTE</button></div>
+              </form>
+            </div>
+            <div class="modal" id="reader" hidden role="dialog" aria-modal="true" aria-labelledby="read-title">
+              <section class="sheet">
+                <h2 id="read-title"></h2><p class="date" id="read-date"></p>
+                <div class="body" id="read-body"></div><p class="error" id="reader-error" role="alert"></p>
+                <div class="controls">
+                  <button class="control" id="edit-note">EDIT</button><button class="control" id="save-note">SAVE</button>
+                  <button class="control" id="mark-note">MARK UNREAD</button><button class="control" id="delete-note">DELETE</button>
+                  <button class="control primary" id="close-note">CLOSE</button>
+                </div>
+                <div class="confirm" id="delete-confirm" hidden>
+                  <strong>Delete this note?</strong><div class="controls">
+                    <button class="control" id="keep-note">KEEP NOTE</button>
+                    <button class="control primary" id="confirm-delete">DELETE NOTE</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <script>
+            let notes=__NOTES__,filter='all',activeId=null,editingId=null,lastFocus=null;
+            const el=id=>document.getElementById(id);
+            function persist(next,errorId){
+              try{
+                if(!window.HQNotes||!window.HQNotes.save(JSON.stringify(next)))throw new Error('save');
+                notes=next;render();return true;
+              }catch(error){el(errorId).textContent='Could not save your changes. Please try again.';return false;}
+            }
+            function render(){
+              const unread=notes.filter(note=>!note.read).length;
+              el('counter').textContent=unread+' unread • '+notes.length+(notes.length===1?' note':' notes');
+              el('badge').hidden=unread===0;el('badge').textContent=unread>99?'99+':String(unread);
+              el('badge').setAttribute('aria-label',unread+' unread notes');
+              document.querySelectorAll('[data-filter]').forEach(button=>{
+                const active=button.dataset.filter===filter;button.classList.toggle('active',active);
+                button.setAttribute('aria-pressed',String(active));
+              });
+              const list=el('notes');list.textContent='';
+              notes.forEach(note=>{
+                if(filter==='unread'&&note.read||filter==='saved'&&!note.saved)return;
+                const button=document.createElement('button');button.type='button';button.className='message';
+                button.dataset.noteId=note.id;
+                button.setAttribute('aria-label',note.title+(note.read?'':', unread')+(note.saved?', saved':''));
+                const status=document.createElement('span');status.setAttribute('aria-hidden','true');
+                status.className=note.saved?'mark':note.read?'':'dot';status.textContent=note.saved?'♡':'';
+                const copy=document.createElement('span'),title=document.createElement('strong');
+                title.textContent=note.title;copy.appendChild(title);
+                const preview=document.createElement('span');preview.className='preview';preview.textContent=note.body;
+                copy.appendChild(preview);
+                const time=document.createElement('time');time.dateTime=new Date(note.updated).toISOString();
+                time.textContent=new Date(note.updated).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+                copy.appendChild(time);
+                const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='»';
+                arrow.setAttribute('aria-hidden','true');button.append(status,copy,arrow);
+                button.onclick=()=>openNote(note.id);list.appendChild(button);
+              });
+            }
+            function setModal(id,visible){
+              el(id).hidden=!visible;
+              const modalOpen=!el('editor').hidden||!el('reader').hidden;
+              el('canvas').inert=modalOpen;
+            }
+            function focusBack(){
+              const target=lastFocus&&lastFocus.isConnected?lastFocus:el('new-note');target.focus();
+            }
+            function closeReader(){setModal('reader',false);activeId=null;focusBack();}
+            function closeEditor(){setModal('editor',false);editingId=null;focusBack();}
+            window.closeMessageOverlay=()=>{
+              if(!el('editor').hidden){closeEditor();return true;}
+              if(!el('reader').hidden){closeReader();return true;}
+              return false;
+            };
+            function startEditor(note){
+              if(el('reader').hidden)lastFocus=document.activeElement;
+              setModal('reader',false);activeId=null;editingId=note?note.id:null;
+              el('editor-heading').textContent=note?'EDIT NOTE':'NEW NOTE';
+              el('note-title').value=note?note.title:'';el('note-body').value=note?note.body:'';
+              el('editor-error').textContent='';setModal('editor',true);el('note-title').focus();
+            }
+            function fillReader(){
+              const note=notes.find(item=>item.id===activeId);if(!note)return;
+              el('read-title').textContent=note.title;el('read-body').textContent=note.body;
+              el('read-date').textContent=new Date(note.updated).toLocaleString('en-AU');
+              el('save-note').textContent=note.saved?'UNSAVE':'SAVE';
+              el('save-note').setAttribute('aria-pressed',String(note.saved));
+              el('mark-note').textContent=note.read?'MARK UNREAD':'MARK READ';
+            }
+            function openNote(id){
+              const note=notes.find(item=>item.id===id);if(!note)return;
+              lastFocus=document.activeElement;activeId=id;el('reader-error').textContent='';
+              el('delete-confirm').hidden=true;setModal('reader',true);
+              if(!note.read)persist(notes.map(item=>item.id===id?{...item,read:true}:item),'reader-error');
+              fillReader();el('close-note').focus();
+            }
+            function updateActive(change){
+              if(!notes.some(note=>note.id===activeId))return;
+              el('reader-error').textContent='';
+              if(persist(notes.map(note=>note.id===activeId?{...note,...change}:note),'reader-error'))fillReader();
+            }
+            el('new-note').onclick=()=>startEditor(null);el('cancel-note').onclick=closeEditor;
+            el('note-form').onsubmit=event=>{
+              event.preventDefault();const title=el('note-title').value.trim();
+              if(!title){el('editor-error').textContent='Add a title for your note.';el('note-title').focus();return;}
+              const now=Date.now(),existing=notes.find(note=>note.id===editingId);
+              if(!existing&&notes.length>=200){el('editor-error').textContent='Your inbox is full. Delete a note before adding another.';return;}
+              const note={id:existing?existing.id:'note-'+now.toString(36)+'-'+Math.random().toString(36).slice(2,10),
+                title,body:el('note-body').value,created:existing?existing.created:now,updated:now,
+                read:true,saved:existing?existing.saved:false};
+              const next=existing?notes.map(item=>item.id===note.id?note:item):[note,...notes];
+              if(persist(next,'editor-error')){filter='all';render();closeEditor();}
+            };
+            document.querySelectorAll('[data-filter]').forEach(button=>button.onclick=()=>{filter=button.dataset.filter;render();});
+            el('close-note').onclick=closeReader;
+            el('edit-note').onclick=()=>startEditor(notes.find(note=>note.id===activeId));
+            el('save-note').onclick=()=>{const note=notes.find(item=>item.id===activeId);if(note)updateActive({saved:!note.saved});};
+            el('mark-note').onclick=()=>{const note=notes.find(item=>item.id===activeId);if(note)updateActive({read:!note.read});};
+            el('delete-note').onclick=()=>{el('delete-confirm').hidden=false;el('keep-note').focus();};
+            el('keep-note').onclick=()=>{el('delete-confirm').hidden=true;el('delete-note').focus();};
+            el('confirm-delete').onclick=()=>{if(persist(notes.filter(note=>note.id!==activeId),'reader-error'))closeReader();};
+            document.addEventListener('keydown',event=>{
+              if(event.key==='Escape'){if(window.closeMessageOverlay())event.preventDefault();return;}
+              if(event.key!=='Tab')return;
+              const modal=!el('editor').hidden?el('editor'):!el('reader').hidden?el('reader'):null;if(!modal)return;
+              const fields=[...modal.querySelectorAll('button,input,textarea')].filter(field=>field.getClientRects().length);
+              const first=fields[0],last=fields[fields.length-1];
+              if(event.shiftKey&&document.activeElement===first){last.focus();event.preventDefault();}
+              else if(!event.shiftKey&&document.activeElement===last){first.focus();event.preventDefault();}
+            });
+            render();
+            </script></body></html>
+            """.replace("__MESSAGE_IMAGE__", messagesImage)
+               .replace("__NOTES__", messageNotes().toString().replace("<", "\\u003c"));
     }
 
     void projects() {
@@ -788,7 +1122,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if ("HOME".equals(currentPage)) {
+        if ("MESSAGES".equals(currentPage) && homeWeb != null) {
+            homeWeb.evaluateJavascript(
+                "window.closeMessageOverlay ? window.closeMessageOverlay() : false",
+                result -> { if (!"true".equals(result)) home(); });
+        } else if ("HOME".equals(currentPage)) {
             super.onBackPressed();
         } else {
             home();
