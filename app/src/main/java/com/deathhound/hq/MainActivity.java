@@ -390,10 +390,16 @@ public class MainActivity extends Activity {
                 break;
 
             case "Patrol Roster":
-                targets = new String[][] {{
-                    "com.deathhound.patrol",
-                    "com.deathhound.patrol.MainActivity"
-                }};
+                targets = new String[][] {
+                    {
+                        "com.deathhound.patrol",
+                        "com.deathhound.patrol.MainActivity"
+                    },
+                    {
+                        "au.dhi.patrol",
+                        "au.dhi.patrol.MainActivity"
+                    }
+                };
                 break;
 
             case "FUBS RP Edition":
