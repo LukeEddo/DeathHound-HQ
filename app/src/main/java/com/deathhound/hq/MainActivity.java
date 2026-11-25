@@ -1473,7 +1473,54 @@ public class MainActivity extends Activity {
             function tickEggs(){const now=new Date();
               e('egg-date').textContent=now.toLocaleDateString('en-AU',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
               e('egg-time').textContent=now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hour12:__HOUR12__});}
-            renderEggs();tickEggs();setInterval(tickEggs,1000);
+            const mug=document.createElement('button');
+mug.className='tap';
+mug.setAttribute('aria-label','Git Happens');
+mug.style.cssText=
+  'left:25%;top:38%;width:57%;height:23%;z-index:4';
+e('egg-canvas').appendChild(mug);
+
+let raining=false;
+
+mug.onclick=()=>{
+  if(raining)return;
+  raining=true;
+
+  for(let i=0;i<60;i++){
+    setTimeout(()=>{
+      const egg=document.createElement('div');
+
+      egg.textContent='🥚';
+
+      egg.style.cssText=
+        'position:fixed;top:-60px;'+
+        'z-index:100;pointer-events:none;'+
+        'font-size:'+(24+Math.random()*26)+'px;'+
+        'left:'+Math.random()*90+'vw;'+
+        'line-height:1;';
+
+      document.body.appendChild(egg);
+
+      const animation=egg.animate([
+        {transform:'translateY(0) rotate(0deg)'},
+        {transform:'translateY('+
+          (window.innerHeight+120)+
+          'px) rotate(720deg)'}
+      ],{
+        duration:2000+Math.random()*2000,
+        easing:'linear',
+        fill:'forwards'
+      });
+
+      animation.onfinish=()=>egg.remove();
+
+    },i*25);
+  }
+
+  setTimeout(()=>{raining=false;},5500);
+};
+
+renderEggs();tickEggs();setInterval(tickEggs,1000);
             </script></body></html>
             """.replace("__EGG_IMAGE__", eggsImage)
                .replace("__MESSAGE_BADGE__", messageBadge(90f))
