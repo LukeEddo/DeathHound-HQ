@@ -1478,7 +1478,24 @@ mug.className='tap';
 mug.setAttribute('aria-label','Git Happens');
 mug.style.cssText=
   'left:25%;top:38%;width:57%;height:23%;z-index:4';
-e('egg-canvas').appendChild(mug);
+const colours=[
+  '#ff304b','#ffd700','#00bfff',
+  '#ff69b4','#7cfc00','#ba55d3'
+];
+
+const size=24+Math.random()*26;
+const colour=colours[i%colours.length];
+
+egg.style.width=size+'px';
+egg.style.height=(size*1.35)+'px';
+egg.style.borderRadius='50% 50% 45% 45%';
+egg.style.background=
+  'repeating-linear-gradient(35deg,'+
+  colour+' 0px,'+
+  colour+' 8px,#ffffff 8px,#ffffff 12px)';
+egg.style.boxShadow=
+  'inset -5px -5px 8px #0005,0 0 5px #fff5';
+            e('egg-canvas').appendChild(mug);
 
 let raining=false;
 
@@ -1490,7 +1507,7 @@ mug.onclick=()=>{
     setTimeout(()=>{
       const egg=document.createElement('div');
 
-      egg.textContent='🥚';
+      
 
       egg.style.cssText=
         'position:fixed;top:-60px;'+
