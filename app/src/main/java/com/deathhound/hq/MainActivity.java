@@ -42,6 +42,25 @@ public class MainActivity extends Activity {
     final String barcodeImage =
         "deathhound_employee_barcode.png";
 
+    static final String[][] EASTER_EGGS = {
+        {"git-happens", "Git Happens", "DeathHound HQ",
+            "Touch the coffee mug on this screen.",
+            "A shower of colourful Easter eggs falls from the top of the screen.",
+            "testing"},
+        {"expensive-smash", "Yep, that sounded expensive.", "Kitting Assistant",
+            "Use the hidden trigger inside Kitting Assistant.",
+            "A glass smash sound and the message: Yep, that sounded expensive.",
+            "planned"},
+        {"rescue-duck", "RESCUE DUCK!", "Patrol Roster",
+            "Tap the seagull on the driftwood hut in Patrol Roster.",
+            "The rescue duck makes an appearance in the IRB.",
+            "planned"},
+        {"beach-wave", "Beach Wave", "Beach Budget Assistant",
+            "Use the hidden trigger inside Beach Budget Assistant.",
+            "A subtle wave rolls across the screen.",
+            "planned"}
+    };
+
     static final String[][] TIPS = {
         {"patience", "Patience",
             "Give yourself the patience you give others.",
@@ -365,18 +384,14 @@ public class MainActivity extends Activity {
             case "patrol": appInfo("Patrol Roster"); break;
             case "alarm": appInfo("Nurse Jess Alarm"); break;
             case "fubs": appInfo("FUBS RP Edition"); break;
-            case "tips":
-    selfHelp();
-    break;
+            case "tips": appInfo("Self Help Tips"); break;
             case "voice":
                 info("JESS VOICE", "Voice tools are not yet linked.");
                 break;
             case "messages":
                 messages();
                 break;
-            case "help":
-    selfHelp();
-    break;
+            case "help": selfHelp(); break;
             case "egg": easterEggs(); break;
         }
     }
@@ -391,6 +406,7 @@ public class MainActivity extends Activity {
         card("SURF LIFESAVING", "Patrol and equipment tools", this::surf);
         card("DEATHHOUND INDUSTRIES", "Caffeine and stubbornness", this::industries);
         card("SETTINGS", "HQ information and configuration", this::settings);
+        card("EASTER EGGS", "Git Happens and the Easter egg collection", this::easterEggs);
         footer();
     }
 
@@ -644,7 +660,7 @@ public class MainActivity extends Activity {
 
     void selfHelp() {
         closeHomeArtwork();
-        currentPage = "TIPS";
+        currentPage = "SELF HELP";
         createRoot();
         content = null;
         homeWeb = new WebView(this);
@@ -740,10 +756,6 @@ public class MainActivity extends Activity {
             .dock{position:relative;overflow:hidden;padding-top:22%;background:black}
             .dock img{position:absolute;top:0;left:0;width:100%;height:auto;transform:translateY(-85.7%)}
             .dock a{position:absolute;top:4.4%;height:90.3%;border-radius:14px;display:block}
-.dock a[aria-current="page"]{
-  background:linear-gradient(160deg,rgba(230,0,28,.75),rgba(120,0,16,.45));
-  box-shadow:inset 0 0 12px rgba(255,30,45,.55);
-  mix-blend-mode:screen}
             </style></head><body><main class="screen">
             <header class="brand"><img src="__HOME__" alt="DeathHound Industries HQ"></header>
             <h1 class="banner"><svg class="bulb" viewBox="0 0 24 30" aria-hidden="true">
@@ -776,7 +788,7 @@ public class MainActivity extends Activity {
               <a href="hq://workshop" aria-label="SDJ Workshop" style="left:18.5%;width:14.9%"></a>
               <a href="hq://voice" aria-label="SDJ Voice" style="left:34.8%;width:14.6%"></a>
               <a href="hq://messages" aria-label="SDJ Messages" style="left:51.3%;width:14.9%"></a>
-              <a href="hq://help" aria-label="SDJ Help Centre" aria-current="page" style="left:67.8%;width:14.7%"></a>
+              <a href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;width:14.7%"></a>
               <a href="hq://egg" aria-label="SDJ Easter Egg" style="left:84.1%;width:14.2%"></a>
               __MESSAGE_BADGE__
             </nav></main>
@@ -1171,29 +1183,50 @@ public class MainActivity extends Activity {
     JSONArray eggRecords() {
         SharedPreferences preferences = eggPreferences();
         String stored = preferences.getString("entries", null);
+        JSONArray records = new JSONArray();
         if (stored != null) {
             try {
-                return new JSONArray(stored);
+                records = new JSONArray(stored);
             } catch (Exception e) {
+                // Keep the original saved text if it cannot be read.
                 return new JSONArray();
             }
         }
-        JSONArray records = new JSONArray();
+        if (preferences.getInt("catalogue_version", 0) >= 1) return records;
+
+        // Add the collection once, including on phones with an older HQ build.
+        // Saved ideas remain in place; deleted entries stay deleted after this update.
         try {
             long now = System.currentTimeMillis();
-            JSONObject mug = new JSONObject();
-            mug.put("id", "git-happens");
-            mug.put("name", "Git Happens");
-            mug.put("app", "DeathHound HQ");
-            mug.put("trigger", "Touch the coffee mug.");
-            mug.put("effect", "A shower of Easter eggs falls from the top of the screen.");
-            mug.put("status", "planned");
-            mug.put("created", now);
-            mug.put("updated", now);
-            records.put(mug);
-            preferences.edit().putString("entries", records.toString()).apply();
+            Set<String> ids = new HashSet<>();
+            for (int i = 0; i < records.length(); i++) {
+                JSONObject record = records.optJSONObject(i);
+                if (record == null) continue;
+                String id = record.optString("id");
+                ids.add(id);
+                if ("git-happens".equals(id) &&
+                        "planned".equals(record.optString("status"))) {
+                    record.put("status", "testing");
+                    record.put("updated", now);
+                }
+            }
+            for (String[] egg : EASTER_EGGS) {
+                if (ids.contains(egg[0]) || records.length() >= 200) continue;
+                JSONObject record = new JSONObject();
+                record.put("id", egg[0]);
+                record.put("name", egg[1]);
+                record.put("app", egg[2]);
+                record.put("trigger", egg[3]);
+                record.put("effect", egg[4]);
+                record.put("status", egg[5]);
+                record.put("created", now);
+                record.put("updated", now);
+                records.put(record);
+            }
+            preferences.edit().putString("entries", records.toString())
+                .putInt("catalogue_version", 1).apply();
         } catch (Exception e) {
-            return new JSONArray();
+            return records;
         }
         return records;
     }
@@ -1328,6 +1361,18 @@ public class MainActivity extends Activity {
               background:#33070c;font-weight:bold;font-size:14px}
             .error{color:#ffb6bd;font-size:14px;margin:10px 0}
             .confirm{margin-top:16px;padding-top:12px;border-top:1px solid #ff3445}
+            .mug-trigger{left:26%;top:38.6%;width:56%;height:23%}
+            .egg-rain{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none}
+            .falling-egg{position:absolute;top:-60px;width:var(--size);height:calc(var(--size) * 1.3);
+              border:1px solid rgba(255,255,255,.8);border-radius:50% 50% 45% 45% / 60% 60% 40% 40%;
+              background:repeating-linear-gradient(0deg,var(--egg-a) 0 7px,#fff 7px 10px,var(--egg-b) 10px 17px);
+              box-shadow:inset -4px -3px 5px rgba(0,0,0,.3),0 2px 6px rgba(0,0,0,.4);
+              animation:egg-fall var(--duration) var(--delay) linear both}
+            @keyframes egg-fall{from{transform:translate(0,-60px) rotate(0deg)}
+              to{transform:translate(var(--drift),calc(100vh + 140px)) rotate(var(--spin))}}
+            .egg-toast{position:fixed;left:7%;right:7%;top:19%;z-index:31;pointer-events:none;
+              padding:12px;border:2px solid #ff3445;border-radius:14px;background:#16040a;
+              text-align:center;font-size:19px;font-weight:bold;line-height:1.4;box-shadow:0 0 12px #e22}
             </style></head><body>
             <main class="canvas" id="egg-canvas">
               <img class="canvas-image" src="__EGG_IMAGE__" alt="SDJ Easter Eggs">
@@ -1337,6 +1382,8 @@ public class MainActivity extends Activity {
                 style="left:2.8%;top:28.6%;width:61.6%;height:5.3%"></button>
               <button class="tap top-control" id="egg-add" aria-label="Add Easter egg"
                 style="left:66.3%;top:28.6%;width:30.8%;height:5.3%"></button>
+              <button class="tap mug-trigger" id="egg-mug" type="button"
+                aria-label="Git Happens coffee mug. Make it rain Easter eggs!"></button>
               <nav aria-label="HQ navigation">
                 <a class="tap" href="hq://home" aria-label="Home (SDJ)" style="left:2%;top:90.05%;width:14.6%;height:9.45%"></a>
                 <a class="tap" href="hq://workshop" aria-label="SDJ Workshop" style="left:18.5%;top:90.05%;width:14.9%;height:9.45%"></a>
@@ -1349,6 +1396,8 @@ public class MainActivity extends Activity {
               <button class="shade" id="egg-shade" aria-label="Close Easter eggs menu" tabindex="-1" hidden></button>
               <section class="menu" id="egg-menu" role="menu" aria-label="Current Easter eggs" hidden></section>
             </main>
+            <div class="egg-rain" id="egg-rain" aria-hidden="true"></div>
+            <p class="egg-toast" id="egg-toast" role="status" hidden></p>
             <div class="modal" id="egg-editor" hidden role="dialog" aria-modal="true" aria-labelledby="egg-editor-title">
               <form class="sheet" id="egg-form">
                 <h2 id="egg-editor-title">ADD EASTER EGG</h2>
@@ -1370,7 +1419,9 @@ public class MainActivity extends Activity {
                 <dl class="details"><dt>App</dt><dd id="egg-read-app"></dd>
                   <dt>Trigger</dt><dd id="egg-read-trigger"></dd><dt>What happens</dt><dd id="egg-read-effect"></dd></dl>
                 <p class="error" id="egg-read-error" role="alert"></p>
-                <div class="controls"><button class="control" id="egg-edit">EDIT</button>
+                <p class="hint" id="egg-run-hint" hidden></p>
+                <div class="controls"><button class="control primary" id="egg-run" hidden>TRY IT</button>
+                  <button class="control" id="egg-edit">EDIT</button>
                   <button class="control" id="egg-delete">DELETE</button>
                   <button class="control primary" id="egg-close">CLOSE</button></div>
                 <div class="confirm" id="egg-delete-confirm" hidden><strong>Delete this Easter egg entry?</strong>
@@ -1381,6 +1432,38 @@ public class MainActivity extends Activity {
             <script>
             let eggs=__EGGS__,activeId=null,editingId=null;
             const e=id=>document.getElementById(id),toggle=e('egg-toggle'),menu=e('egg-menu'),shade=e('egg-shade');
+            const eggRoutes={'expensive-smash':'kitting','rescue-duck':'patrol','beach-wave':'budget'};
+            let rainNoticeTimer=null;
+            function clearEggRain(){
+              e('egg-rain').textContent='';e('egg-toast').hidden=true;clearTimeout(rainNoticeTimer);
+            }
+            function showerEggs(){
+              clearEggRain();closeEggMenu(false);
+              const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              const colours=['#ff304b','#ffd700','#00bfff','#ff69b4','#7cfc00','#ba55d3','#ff8c00'];
+              for(let i=0;i<(reduced?10:60);i++){
+                const egg=document.createElement('span');egg.className='falling-egg';
+                egg.style.left=(3+Math.random()*91)+'%';
+                egg.style.setProperty('--size',(24+Math.random()*26)+'px');
+                egg.style.setProperty('--egg-a',colours[i%colours.length]);
+                egg.style.setProperty('--egg-b',colours[(i+2)%colours.length]);
+                if(i%3===1){
+                  egg.style.background='radial-gradient(circle,#fff 20%,transparent 23%)';
+                  egg.style.backgroundSize='12px 12px';
+                  egg.style.backgroundColor=colours[i%colours.length];
+                }else if(i%3===2){
+                  egg.style.background='repeating-linear-gradient(35deg,'+colours[i%colours.length]+' 0 8px,#fff 8px 12px)';
+                }
+                egg.style.setProperty('--duration',(reduced?1800:2800+Math.random()*1600)+'ms');
+                egg.style.setProperty('--delay',(Math.random()*600)+'ms');
+                egg.style.setProperty('--drift',((Math.random()-.5)*100)+'px');
+                egg.style.setProperty('--spin',(reduced?0:(Math.random()-.5)*1080)+'deg');
+                egg.addEventListener('animationend',()=>egg.remove(),{once:true});
+                e('egg-rain').appendChild(egg);
+              }
+              e('egg-toast').textContent='Git happens! Have some Easter eggs.';e('egg-toast').hidden=false;
+              rainNoticeTimer=setTimeout(()=>{e('egg-toast').hidden=true;},2600);
+            }
             const statusName=value=>({planned:'Planned',testing:'Ready to test',working:'Working'}[value]||'Planned');
             const menuItems=()=>[...menu.querySelectorAll('[role="menuitem"]')];
             function renderEggs(){
@@ -1412,6 +1495,11 @@ public class MainActivity extends Activity {
               e('egg-read-trigger').textContent=record.trigger||'Not set yet.';
               e('egg-read-effect').textContent=record.effect||'Not set yet.';
               e('egg-read-error').textContent='';e('egg-delete-confirm').hidden=true;
+              const mug=record.id==='git-happens',route=eggRoutes[record.id];
+              e('egg-run').hidden=!mug&&!route;e('egg-run').textContent=mug?'MAKE IT RAIN':'OPEN APP';
+              e('egg-run-hint').hidden=!mug&&!route;
+              e('egg-run-hint').textContent=mug?'You can also touch the coffee mug on this screen.':
+                'Open the app, then use its hidden trigger. The status here tracks your testing.';
               modal('egg-reader',true);e('egg-close').focus();
             }
             function editEgg(record){
@@ -1427,9 +1515,16 @@ public class MainActivity extends Activity {
               if(!e('egg-editor').hidden){closeEggEditor();return true;}
               if(!e('egg-reader').hidden){closeEggReader();return true;}
               if(!menu.hidden){closeEggMenu();return true;}
+              if(e('egg-rain').children.length){clearEggRain();return true;}
               return false;
             };
             toggle.onclick=()=>menu.hidden?openEggMenu():closeEggMenu();shade.onclick=()=>closeEggMenu();
+            e('egg-mug').onclick=showerEggs;
+            e('egg-run').onclick=()=>{
+              const id=activeId;
+              if(id==='git-happens'){closeEggReader();showerEggs();}
+              else if(eggRoutes[id])window.location.href='hq://'+eggRoutes[id];
+            };
             e('egg-add').onclick=()=>editEgg(null);e('egg-cancel').onclick=closeEggEditor;
             e('egg-close').onclick=closeEggReader;e('egg-edit').onclick=()=>editEgg(eggs.find(item=>item.id===activeId));
             e('egg-delete').onclick=()=>{e('egg-delete-confirm').hidden=false;e('egg-keep').focus();};
@@ -1473,71 +1568,7 @@ public class MainActivity extends Activity {
             function tickEggs(){const now=new Date();
               e('egg-date').textContent=now.toLocaleDateString('en-AU',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
               e('egg-time').textContent=now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hour12:__HOUR12__});}
-            const mug=document.createElement('button');
-mug.className='tap';
-mug.setAttribute('aria-label','Git Happens');
-mug.style.cssText=
-  'left:25%;top:38%;width:57%;height:23%;z-index:4';
-const colours=[
-  '#ff304b','#ffd700','#00bfff',
-  '#ff69b4','#7cfc00','#ba55d3'
-];
-
-const size=24+Math.random()*26;
-const colour=colours[i%colours.length];
-
-egg.style.width=size+'px';
-egg.style.height=(size*1.35)+'px';
-egg.style.borderRadius='50% 50% 45% 45%';
-egg.style.background=
-  'repeating-linear-gradient(35deg,'+
-  colour+' 0px,'+
-  colour+' 8px,#ffffff 8px,#ffffff 12px)';
-egg.style.boxShadow=
-  'inset -5px -5px 8px #0005,0 0 5px #fff5';
-            e('egg-canvas').appendChild(mug);
-
-let raining=false;
-
-mug.onclick=()=>{
-  if(raining)return;
-  raining=true;
-
-  for(let i=0;i<60;i++){
-    setTimeout(()=>{
-      const egg=document.createElement('div');
-
-      
-
-      egg.style.cssText=
-        'position:fixed;top:-60px;'+
-        'z-index:100;pointer-events:none;'+
-        'font-size:'+(24+Math.random()*26)+'px;'+
-        'left:'+Math.random()*90+'vw;'+
-        'line-height:1;';
-
-      document.body.appendChild(egg);
-
-      const animation=egg.animate([
-        {transform:'translateY(0) rotate(0deg)'},
-        {transform:'translateY('+
-          (window.innerHeight+120)+
-          'px) rotate(720deg)'}
-      ],{
-        duration:2000+Math.random()*2000,
-        easing:'linear',
-        fill:'forwards'
-      });
-
-      animation.onfinish=()=>egg.remove();
-
-    },i*25);
-  }
-
-  setTimeout(()=>{raining=false;},5500);
-};
-
-renderEggs();tickEggs();setInterval(tickEggs,1000);
+            renderEggs();tickEggs();setInterval(tickEggs,1000);
             </script></body></html>
             """.replace("__EGG_IMAGE__", eggsImage)
                .replace("__MESSAGE_BADGE__", messageBadge(90f))
