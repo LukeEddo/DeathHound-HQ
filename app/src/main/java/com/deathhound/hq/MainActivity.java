@@ -1655,31 +1655,31 @@ public class MainActivity extends Activity {
     }
 
     void industries() {
+        closeHomeArtwork();
         currentPage = "INDUSTRIES";
-        pageLayout("DEATHHOUND INDUSTRIES");
+        createRoot();
+        root.setBackgroundColor(Color.BLACK);
+        content = null;
         Bitmap artwork = loadImage("dhi_in_a_nutshell.png");
-        if (artwork != null) {
-            // The approved full-page mockup includes a sample clock and button.
-            // Crop those out so the native live clock and button remain functional.
-            float ratio = (float) artwork.getHeight() / artwork.getWidth();
-            if (ratio > 1.85f && ratio < 2.05f) {
-                int top = Math.round(artwork.getHeight() * 0.181f);
-                int bottom = Math.round(artwork.getHeight() * 0.842f);
-                artwork = Bitmap.createBitmap(artwork, 0, top, artwork.getWidth(), bottom - top);
-            }
-            ImageView picture = new ImageView(this);
-            picture.setImageBitmap(artwork);
-            picture.setAdjustViewBounds(true);
-            picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            picture.setContentDescription("DeathHound Industries: our three mottos");
-            content.addView(picture, new LinearLayout.LayoutParams(-1, -2));
-        } else {
+        if (artwork == null) {
+            pageLayout("DEATHHOUND INDUSTRIES");
             content.addView(heading("WE DON'T KNOW WHAT WE'RE DOING, BUT FUCK ME, WE'RE DOING IT LOUDLY.", 18));
             content.addView(text("Powered by caffeine and stubbornness.", 16, red));
             content.addView(heading("Professional functionality. Questionable humour. Excessive caffeine.", 18));
+            button("BACK TO HOME", this::home);
+            return;
         }
-        button("BACK TO HOME", this::home);
-        footer();
+        ImageView picture = new ImageView(this);
+        picture.setImageBitmap(artwork);
+        picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        picture.setContentDescription("DeathHound Industries: our three mottos");
+        root.addView(picture, new LinearLayout.LayoutParams(-1, 0, 1f));
+        TextView back = heading("BACK TO HOME", 17);
+        back.setBackground(background(panel, red, 14));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(52));
+        params.setMargins(dp(12), dp(6), dp(12), dp(8));
+        root.addView(back, params);
+        back.setOnClickListener(v -> home());
     }
 
     void settings() {
