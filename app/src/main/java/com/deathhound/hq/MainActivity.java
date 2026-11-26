@@ -377,6 +377,10 @@ public class MainActivity extends Activity {
             case "worktools": workTools(); break;
             case "workshop": applications(); break;
             case "projects": projects(); break;
+            case "android-projects": androidProjects(); break;
+            case "future-ideas": futureIdeas(); break;
+            case "github": openWebsite("https://github.com"); break;
+            case "chatgpt": openChatGPT(); break;
             case "industries": industries(); break;
             case "settings": settings(); break;
             case "kitting": appInfo("Kitting Assistant"); break;
@@ -1576,17 +1580,67 @@ public class MainActivity extends Activity {
                .replace("__EGGS__", eggRecords().toString().replace("<", "\\u003c"));
     }
 
+    void openChatGPT() {
+        try {
+            Intent launch = new Intent(Intent.ACTION_MAIN);
+            launch.addCategory(Intent.CATEGORY_LAUNCHER);
+            launch.setPackage("com.openai.chatgpt");
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+        } catch (Exception e) {
+            openWebsite("https://chatgpt.com/");
+        }
+    }
+
     void projects() {
         currentPage = "PROJECTS";
-        pageLayout("PROJECTS");
-        card("ANDROID DEVELOPMENT", "Builds and application projects",
-            () -> info("ANDROID DEVELOPMENT", "DeathHound Android projects"));
-        card("FUTURE IDEAS", "Concepts and new inventions",
-            () -> info("FUTURE IDEAS", "DeathHound Industries idea collection"));
-        card("GITHUB", "Open the development website",
-            () -> openWebsite("https://github.com"));
-        button("BACK TO HOME", this::home);
-        footer();
+        Bitmap artwork = loadImage("sdj_projects_screen.png");
+        if (artwork == null) {
+            pageLayout("PROJECTS");
+            card("ANDROID DEVELOPMENT", "Builds and application projects", this::androidProjects);
+            card("FUTURE IDEAS", "Concepts and new inventions", this::futureIdeas);
+            card("GITHUB", "Open the development website", () -> openWebsite("https://github.com"));
+            card("CHATGPT - SDJ", "Your Coding Pizza Partner", this::openChatGPT);
+            button("BACK TO HOME", this::home);
+            footer();
+            return;
+        }
+        artwork.recycle();
+        closeHomeArtwork();
+        createRoot();
+        content = null;
+        homeWeb = new WebView(this);
+        homeWeb.setBackgroundColor(Color.BLACK);
+        homeWeb.getSettings().setBlockNetworkLoads(true);
+        homeWeb.setHorizontalScrollBarEnabled(false);
+        homeWeb.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (request.isForMainFrame() && "hq".equals(uri.getScheme())) {
+                    view.post(() -> openHomeLink(uri.getHost()));
+                }
+                return true;
+            }
+        });
+        root.addView(homeWeb, new LinearLayout.LayoutParams(-1, -1));
+        String html = "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
+            "<style>body{margin:0;background:black;min-height:100vh;display:flex;align-items:center;justify-content:center}.art{position:relative;width:100%;max-width:600px}.art img{display:block;width:100%;height:auto}.tap{position:absolute;display:block;border-radius:15px;-webkit-tap-highlight-color:rgba(255,48,75,.3)}.tap:focus-visible{outline:2px solid white}</style></head><body><main class='art'>" +
+            "<img src='sdj_projects_screen.png' alt='DHI Projects'>" +
+            hotspot("android-projects", "Android Development", 3f, 13f, 94f, 11.5f) +
+            hotspot("future-ideas", "Future Ideas", 3f, 25.7f, 94f, 11f) +
+            hotspot("github", "GitHub", 3f, 37.8f, 94f, 10.5f) +
+            hotspot("chatgpt", "ChatGPT - SDJ, Your Coding Pizza Partner", 3f, 49.5f, 94f, 15.6f) +
+            hotspot("home", "Back to Home", 3f, 66.4f, 94f, 10.3f) +
+            "</main></body></html>";
+        homeWeb.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "UTF-8", null);
+    }
+
+    void androidProjects() {
+        info("ANDROID DEVELOPMENT", "DeathHound Android projects");
+    }
+
+    void futureIdeas() {
+        info("FUTURE IDEAS", "DeathHound Industries idea collection");
     }
 
     void surf() {
@@ -1603,12 +1657,27 @@ public class MainActivity extends Activity {
     void industries() {
         currentPage = "INDUSTRIES";
         pageLayout("DEATHHOUND INDUSTRIES");
-        content.addView(heading(
-            "WE DON'T KNOW WHAT WE'RE DOING,\n" +
-            "BUT FUCK ME, WE'RE DOING IT LOUDLY.", 18));
-        space(content, 20);
-        content.addView(text(
-            "Powered by caffeine and stubbornness.", 16, red));
+        Bitmap artwork = loadImage("dhi_in_a_nutshell.png");
+        if (artwork != null) {
+            // The approved full-page mockup includes a sample clock and button.
+            // Crop those out so the native live clock and button remain functional.
+            float ratio = (float) artwork.getHeight() / artwork.getWidth();
+            if (ratio > 1.85f && ratio < 2.05f) {
+                int top = Math.round(artwork.getHeight() * 0.181f);
+                int bottom = Math.round(artwork.getHeight() * 0.842f);
+                artwork = Bitmap.createBitmap(artwork, 0, top, artwork.getWidth(), bottom - top);
+            }
+            ImageView picture = new ImageView(this);
+            picture.setImageBitmap(artwork);
+            picture.setAdjustViewBounds(true);
+            picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            picture.setContentDescription("DeathHound Industries: our three mottos");
+            content.addView(picture, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            content.addView(heading("WE DON'T KNOW WHAT WE'RE DOING, BUT FUCK ME, WE'RE DOING IT LOUDLY.", 18));
+            content.addView(text("Powered by caffeine and stubbornness.", 16, red));
+            content.addView(heading("Professional functionality. Questionable humour. Excessive caffeine.", 18));
+        }
         button("BACK TO HOME", this::home);
         footer();
     }
