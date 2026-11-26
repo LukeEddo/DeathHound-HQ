@@ -1669,17 +1669,40 @@ public class MainActivity extends Activity {
             button("BACK TO HOME", this::home);
             return;
         }
-        ImageView picture = new ImageView(this);
-        picture.setImageBitmap(artwork);
-        picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        picture.setContentDescription("DeathHound Industries: our three mottos");
-        root.addView(picture, new LinearLayout.LayoutParams(-1, 0, 1f));
-        TextView back = heading("BACK TO HOME", 17);
-        back.setBackground(background(panel, red, 14));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(52));
-        params.setMargins(dp(12), dp(6), dp(12), dp(8));
-        root.addView(back, params);
-        back.setOnClickListener(v -> home());
+        artwork.recycle();
+        homeWeb = new WebView(this);
+        homeWeb.setBackgroundColor(Color.BLACK);
+        homeWeb.setHorizontalScrollBarEnabled(false);
+        homeWeb.getSettings().setJavaScriptEnabled(true);
+        homeWeb.getSettings().setBlockNetworkLoads(true);
+        homeWeb.getSettings().setTextZoom(100);
+        homeWeb.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (request.isForMainFrame() && "hq".equals(uri.getScheme())) {
+                    view.post(() -> openHomeLink(uri.getHost()));
+                }
+                return true;
+            }
+        });
+        root.addView(homeWeb, new LinearLayout.LayoutParams(-1, -1));
+        String html = """
+            <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+            <style>
+            *{box-sizing:border-box}body{margin:0;background:black;min-height:100vh;display:flex;align-items:center;justify-content:center}
+            .art{position:relative;width:100%;max-width:600px;max-width:min(600px,51.63vh)}
+            .art img{display:block;width:100%;height:auto}
+            .clock{position:absolute;left:10%;top:13.7%;width:80%;height:4.1%;background:black;color:white;display:flex;align-items:center;justify-content:center;gap:3vw;font:bold clamp(10px,4vw,22px) Arial;white-space:nowrap}
+            .tap{position:absolute;display:block;border-radius:20px;-webkit-tap-highlight-color:rgba(255,48,75,.3)}
+            </style></head><body><main class="art">
+            <img src="dhi_in_a_nutshell.png" alt="DeathHound Industries">
+            <div class="clock"><span id="date"></span><span id="time"></span></div>
+            <a class="tap" href="hq://home" aria-label="Back to home" style="left:9%;top:85.5%;width:82%;height:8.5%"></a>
+            </main><script>
+            function tick(){const now=new Date();document.getElementById('date').textContent=now.toLocaleDateString('en-AU',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});document.getElementById('time').textContent=now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hour12:__HOUR12__});}tick();setInterval(tick,1000);
+            </script></body></html>
+            """.replace("__HOUR12__", String.valueOf(!android.text.format.DateFormat.is24HourFormat(this)));
+        homeWeb.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "UTF-8", null);
     }
 
     void settings() {
