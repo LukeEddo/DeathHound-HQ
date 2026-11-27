@@ -1685,7 +1685,547 @@ public class MainActivity extends Activity {
             .commit();
     }
 
+    
     void futureIdeas() {
+        closeHomeArtwork();
+        currentPage = "FUTURE IDEAS";
+        createRoot();
+        root.setBackgroundColor(Color.BLACK);
+        content = null;
+
+        JSONArray records = futureRecords();
+
+        // Add the remaining approved projects once.
+        if (!futurePreferences().getBoolean(
+                "approved_projects_added", false)) {
+            try {
+                String[][] defaults = {
+                    {
+                        "Kitting Assistant (NEXT3PL)",
+                        "Warehouse kitting app for kit tracking, KPIs, consumables, restocks, damage logging and production reporting.",
+                        "In Development"
+                    },
+                    {
+                        "Surf Life Saving Tools",
+                        "A suite of apps for Shoalhaven Heads SLSC. Equipment register, patrol roster, IRB checklists, drone tracking and patrol management.",
+                        "Planned"
+                    },
+                    {
+                        "Beach Budget Assistant",
+                        "Personal finance app for managing bills, accounts, savings and daily allowance, with bank transaction import and a coastal theme.",
+                        "In Development"
+                    }
+                };
+
+                for (String[] item : defaults) {
+                    boolean exists = false;
+
+                    for (int i = 0; i < records.length(); i++) {
+                        JSONObject old = records.optJSONObject(i);
+
+                        if (old != null &&
+                            item[0].equalsIgnoreCase(
+                                old.optString("name"))) {
+                            exists = true;
+                            break;
+                        }
+                    }
+
+                    if (!exists) {
+                        JSONObject project = new JSONObject();
+                        project.put("name", item[0]);
+                        project.put("plan", item[1]);
+                        project.put("status", item[2]);
+                        records.put(project);
+                    }
+                }
+
+                if (saveFutureRecords(records)) {
+                    futurePreferences().edit()
+                        .putBoolean(
+                            "approved_projects_added", true)
+                        .apply();
+                }
+
+            } catch (Exception e) {
+                records = futureRecords();
+            }
+        }
+
+        homeWeb = new WebView(this);
+        homeWeb.setBackgroundColor(Color.BLACK);
+        homeWeb.setHorizontalScrollBarEnabled(false);
+        homeWeb.getSettings().setJavaScriptEnabled(true);
+        homeWeb.getSettings().setDomStorageEnabled(false);
+        homeWeb.getSettings().setBlockNetworkLoads(true);
+        homeWeb.getSettings().setTextZoom(100);
+        homeWeb.getSettings()
+            .setAllowFileAccessFromFileURLs(false);
+        homeWeb.getSettings()
+            .setAllowUniversalAccessFromFileURLs(false);
+
+        homeWeb.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view,
+                    WebResourceRequest request) {
+
+                Uri uri = request.getUrl();
+
+                if (request.isForMainFrame() &&
+                    "hq".equals(uri.getScheme())) {
+
+                    String route = uri.getHost();
+
+                    view.post(() -> {
+                        if ("future-add".equals(route)) {
+                            futureProjectEditor(-1);
+
+                        } else if ("future-edit".equals(route)) {
+                            try {
+                                int index = Integer.parseInt(
+                                    uri.getQueryParameter("index"));
+
+                                futureProjectOptions(index);
+
+                            } catch (Exception e) {
+                                info("PROJECT ERROR",
+                                    "Unable to open project.");
+                            }
+
+                        } else {
+                            openHomeLink(route);
+                        }
+                    });
+                }
+
+                return true;
+            }
+        });
+
+        root.addView(homeWeb,
+            new LinearLayout.LayoutParams(-1, -1));
+
+        boolean use24Hour =
+            android.text.format.DateFormat
+                .is24HourFormat(this);
+
+        String html = """
+            <!doctype html>
+            <html lang="en-AU">
+            <head>
+            <meta charset="utf-8">
+            <meta name="viewport"
+              content="width=device-width,initial-scale=1">
+
+            <style>
+            * {
+                box-sizing:border-box;
+            }
+
+            body {
+                margin:0;
+                min-height:100vh;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                background:#000;
+                color:white;
+                font-family:Arial,sans-serif;
+            }
+
+            .art {
+                position:relative;
+                width:100%;
+                max-width:min(600px,75vh);
+                line-height:0;
+            }
+
+            .artwork {
+                display:block;
+                width:100%;
+                height:auto;
+            }
+
+            .clock {
+                position:absolute;
+                left:27%;
+                top:11.9%;
+                width:47%;
+                height:3.5%;
+                background:#050505;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                gap:3%;
+                color:white;
+                font-family:Arial,sans-serif;
+                font-weight:bold;
+                font-size:clamp(10px,3.4vw,20px);
+                line-height:1;
+                white-space:nowrap;
+                z-index:3;
+            }
+
+            .projects {
+                position:absolute;
+                left:1.8%;
+                top:26.7%;
+                width:96.4%;
+                height:47.5%;
+                padding:3px 4px;
+                background:#09090b;
+                overflow-y:auto;
+                overflow-x:hidden;
+                overscroll-behavior:contain;
+                line-height:1.25;
+                scrollbar-width:thin;
+                scrollbar-color:#d60019 #111;
+            }
+
+            .project {
+                position:relative;
+                display:grid;
+                grid-template-columns:18% minmax(0,1fr);
+                gap:9px;
+                width:100%;
+                min-height:100px;
+                margin:0 0 8px;
+                padding:7px;
+                text-align:left;
+                color:white;
+                border:2px solid #ff3045;
+                border-radius:13px;
+                background:
+                    repeating-linear-gradient(
+                        125deg,
+                        transparent 0px,
+                        transparent 5px,
+                        rgba(255,255,255,.018) 6px,
+                        transparent 8px
+                    ),
+                    linear-gradient(
+                        145deg,#252529,#080809 65%,#18181b
+                    );
+                box-shadow:
+                    0 0 5px #ff152d,
+                    inset 0 0 5px #ad0013;
+                font-family:Arial,sans-serif;
+                cursor:pointer;
+            }
+
+            .project:active {
+                background:#400910;
+            }
+
+            .project-icon {
+                align-self:start;
+                width:100%;
+                aspect-ratio:1.2;
+                border-radius:9px;
+                border:1px solid #555;
+                background-color:#080808;
+                background-image:
+                    url('sdj_future_ideas_screen.png');
+                background-repeat:no-repeat;
+                background-size:600% 970%;
+            }
+
+            .honey {
+                background-position:4.5% 30.9%;
+            }
+
+            .kitting {
+                background-position:4.5% 44.1%;
+            }
+
+            .surf {
+                background-position:4.5% 57.4%;
+            }
+
+            .budget {
+                background-position:4.5% 70.5%;
+            }
+
+            .generic {
+                background-image:none;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                color:#ff3045;
+                font-size:30px;
+            }
+
+            .project-copy {
+                min-width:0;
+            }
+
+            .project-title {
+                display:block;
+                font-size:clamp(14px,4vw,23px);
+                font-weight:900;
+                margin:0 0 4px;
+                overflow-wrap:anywhere;
+                text-shadow:0 2px 2px black;
+            }
+
+            .project-plan {
+                display:block;
+                font-size:clamp(11px,3.2vw,18px);
+                line-height:1.3;
+                color:#eee;
+                white-space:pre-wrap;
+                overflow-wrap:anywhere;
+            }
+
+            .status {
+                display:inline-block;
+                margin-top:7px;
+                padding:4px 8px;
+                border:1.5px solid currentColor;
+                border-radius:7px;
+                background:#050505;
+                font-size:clamp(10px,2.7vw,15px);
+                font-weight:bold;
+                box-shadow:0 0 4px currentColor;
+            }
+
+            .brainstorming {
+                color:#ffce35;
+            }
+
+            .planned {
+                color:#69bfff;
+            }
+
+            .development {
+                color:#78ff64;
+            }
+
+            .completed {
+                color:#c4a0ff;
+            }
+
+            .empty {
+                padding:20px 12px;
+                color:#ccc;
+                font-size:15px;
+                text-align:center;
+            }
+
+            .tap {
+                position:absolute;
+                display:block;
+                border-radius:14px;
+                -webkit-tap-highlight-color:
+                    rgba(255,48,75,.3);
+            }
+
+            .tap:focus-visible,
+            .project:focus-visible {
+                outline:2px solid white;
+            }
+            </style>
+            </head>
+
+            <body>
+
+            <main class="art">
+
+                <img class="artwork"
+                  src="sdj_future_ideas_screen.png"
+                  alt="DeathHound Industries Future Ideas">
+
+                <div class="clock">
+                    <span id="date"></span>
+                    <span id="time"></span>
+                </div>
+
+                <section class="projects"
+                  id="projects"
+                  aria-label="Future project plans">
+                </section>
+
+                <a class="tap"
+                  href="hq://future-add"
+                  aria-label="Add project"
+                  style="
+                    left:5.5%;
+                    top:75.5%;
+                    width:40%;
+                    height:6.8%">
+                </a>
+
+                <a class="tap"
+                  href="hq://projects"
+                  aria-label="Back to projects"
+                  style="
+                    left:55%;
+                    top:75.5%;
+                    width:40%;
+                    height:6.8%">
+                </a>
+
+            </main>
+
+            <script>
+
+            const projects = __PROJECTS__;
+
+            const list =
+                document.getElementById('projects');
+
+            function projectIcon(name) {
+                const n = name.toLowerCase();
+
+                if(n.includes('honey')) return 'honey';
+                if(n.includes('kitting')) return 'kitting';
+                if(n.includes('surf') ||
+                   n.includes('lifesaving')) return 'surf';
+                if(n.includes('budget')) return 'budget';
+
+                return 'generic';
+            }
+
+            function statusClass(status) {
+                switch(status) {
+                    case 'Planned':
+                        return 'planned';
+
+                    case 'In Development':
+                        return 'development';
+
+                    case 'Completed':
+                        return 'completed';
+
+                    default:
+                        return 'brainstorming';
+                }
+            }
+
+            function renderProjects() {
+
+                list.textContent = '';
+
+                if(!projects.length) {
+                    const empty =
+                        document.createElement('p');
+
+                    empty.className = 'empty';
+                    empty.textContent =
+                        'No projects yet. Tap ADD PROJECT.';
+
+                    list.appendChild(empty);
+                    return;
+                }
+
+                projects.forEach((record,index) => {
+
+                    const button =
+                        document.createElement('button');
+
+                    button.type = 'button';
+                    button.className = 'project';
+
+                    const icon =
+                        document.createElement('span');
+
+                    const iconType =
+                        projectIcon(record.name || '');
+
+                    icon.className =
+                        'project-icon ' + iconType;
+
+                    if(iconType === 'generic') {
+                        icon.textContent = '⚙';
+                    }
+
+                    const copy =
+                        document.createElement('span');
+
+                    copy.className = 'project-copy';
+
+                    const title =
+                        document.createElement('strong');
+
+                    title.className = 'project-title';
+                    title.textContent = record.name;
+
+                    const plan =
+                        document.createElement('span');
+
+                    plan.className = 'project-plan';
+                    plan.textContent = record.plan;
+
+                    const status =
+                        document.createElement('span');
+
+                    const value =
+                        record.status || 'Brainstorming';
+
+                    status.className =
+                        'status ' + statusClass(value);
+
+                    status.textContent =
+                        value.toUpperCase();
+
+                    copy.append(title,plan,status);
+                    button.append(icon,copy);
+
+                    button.onclick = () => {
+                        window.location.href =
+                            'hq://future-edit?index=' +
+                            index;
+                    };
+
+                    list.appendChild(button);
+                });
+            }
+
+            function tick() {
+
+                const now = new Date();
+
+                document.getElementById('date')
+                    .textContent =
+                    now.toLocaleDateString('en-AU',{
+                        weekday:'short',
+                        day:'2-digit',
+                        month:'short',
+                        year:'numeric'
+                    });
+
+                document.getElementById('time')
+                    .textContent =
+                    now.toLocaleTimeString('en-AU',{
+                        hour:'2-digit',
+                        minute:'2-digit',
+                        hour12:__HOUR12__
+                    });
+            }
+
+            renderProjects();
+            tick();
+            setInterval(tick,1000);
+
+            </script>
+            </body>
+            </html>
+            """
+            .replace("__PROJECTS__",
+                records.toString()
+                    .replace("<", "\\u003c"))
+            .replace("__HOUR12__",
+                String.valueOf(!use24Hour));
+
+        homeWeb.loadDataWithBaseURL(
+            "file:///android_asset/",
+            html,
+            "text/html",
+            "UTF-8",
+            null);
+    }
+
         closeHomeArtwork();
         currentPage = "FUTURE IDEAS";
         createRoot();
