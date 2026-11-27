@@ -1639,9 +1639,432 @@ public class MainActivity extends Activity {
         info("ANDROID DEVELOPMENT", "DeathHound Android projects");
     }
 
-    void futureIdeas() {
-        info("FUTURE IDEAS", "DeathHound Industries idea collection");
+    
+    SharedPreferences futurePreferences() {
+        return getSharedPreferences(
+            "sdj_future_projects", MODE_PRIVATE);
     }
+
+    JSONArray futureRecords() {
+        String saved = futurePreferences()
+            .getString("projects", null);
+
+        if (saved != null) {
+            try {
+                return new JSONArray(saved);
+            } catch (Exception e) {
+                return new JSONArray();
+            }
+        }
+
+        JSONArray records = new JSONArray();
+
+        try {
+            JSONObject idea = new JSONObject();
+            idea.put("name", "Recycled Plastic Honey");
+            idea.put("plan",
+                "A humorous DHI concept inspired by " +
+                "misreading the Made with Recycled " +
+                "Plastic packaging label.");
+            idea.put("status", "Brainstorming");
+            records.put(idea);
+
+            futurePreferences().edit()
+                .putString("projects", records.toString())
+                .apply();
+        } catch (Exception e) {
+            // Keep the screen available.
+        }
+
+        return records;
+    }
+
+    boolean saveFutureRecords(JSONArray records) {
+        return futurePreferences().edit()
+            .putString("projects", records.toString())
+            .commit();
+    }
+
+    void futureIdeas() {
+        closeHomeArtwork();
+        currentPage = "FUTURE IDEAS";
+        createRoot();
+        root.setBackgroundColor(Color.BLACK);
+        content = null;
+
+        Bitmap artwork =
+            loadImage("sdj_future_ideas_screen.png");
+
+        if (artwork != null) {
+            int cropHeight = Math.max(1,
+                Math.round(artwork.getHeight() * 0.265f));
+
+            Bitmap header = Bitmap.createBitmap(
+                artwork, 0, 0,
+                artwork.getWidth(), cropHeight);
+
+            ImageView picture = new ImageView(this);
+            picture.setImageBitmap(header);
+            picture.setAdjustViewBounds(true);
+            picture.setScaleType(
+                ImageView.ScaleType.FIT_CENTER);
+
+            root.addView(picture,
+                new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            root.addView(
+                heading("DEATHHOUND INDUSTRIES HQ", 22));
+            root.addView(heading("FUTURE IDEAS", 25));
+        }
+
+        TextClock clock = new TextClock(this);
+        clock.setFormat12Hour("EEE dd MMM yyyy  h:mm a");
+        clock.setFormat24Hour("EEE dd MMM yyyy  HH:mm");
+        clock.setTextColor(white);
+        clock.setTextSize(15);
+        clock.setGravity(Gravity.CENTER);
+        clock.setPadding(dp(4), dp(8), dp(4), dp(8));
+        root.addView(clock);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+
+        root.addView(scroll,
+            new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(10), dp(6), dp(10), dp(10));
+        scroll.addView(list);
+
+        JSONArray records = futureRecords();
+
+        if (records.length() == 0) {
+            list.addView(text(
+                "No future projects yet.\n" +
+                "Tap ADD PROJECT to start.",
+                16, grey));
+        }
+
+        for (int i = 0; i < records.length(); i++) {
+            JSONObject record = records.optJSONObject(i);
+            if (record == null) continue;
+
+            final int index = i;
+
+            String name = record.optString("name");
+            String plan = record.optString("plan");
+            String status = record.optString(
+                "status", "Brainstorming");
+
+            LinearLayout project = new LinearLayout(this);
+            project.setOrientation(LinearLayout.VERTICAL);
+            project.setPadding(
+                dp(14), dp(12), dp(14), dp(12));
+
+            project.setBackground(background(
+                Color.rgb(18, 18, 22), red, 16));
+
+            LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(-1, -2);
+            params.setMargins(0, dp(6), 0, dp(6));
+            list.addView(project, params);
+
+            TextView nameView = heading(name, 20);
+            nameView.setGravity(Gravity.START);
+            project.addView(nameView);
+
+            TextView planView = text(plan, 15, white);
+            planView.setGravity(Gravity.START);
+            project.addView(planView);
+
+            int statusColour;
+
+            switch (status) {
+                case "Planned":
+                    statusColour = Color.rgb(60, 170, 255);
+                    break;
+                case "In Development":
+                    statusColour = Color.rgb(70, 255, 100);
+                    break;
+                case "Completed":
+                    statusColour = Color.rgb(70, 255, 100);
+                    break;
+                default:
+                    statusColour = Color.rgb(255, 210, 40);
+            }
+
+            TextView statusView = text(
+                status.toUpperCase(java.util.Locale.ROOT),
+                13, statusColour);
+
+            statusView.setTypeface(null, Typeface.BOLD);
+            statusView.setBackground(background(
+                Color.BLACK, statusColour, 10));
+
+            project.addView(statusView);
+
+            project.setClickable(true);
+            project.setFocusable(true);
+            project.setOnClickListener(
+                v -> futureProjectOptions(index));
+        }
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        controls.setPadding(dp(8), dp(8), dp(8), dp(8));
+        root.addView(controls);
+
+        TextView add = heading("+ ADD PROJECT", 15);
+        add.setBackground(background(
+            Color.rgb(150, 0, 20), red, 12));
+
+        LinearLayout.LayoutParams addParams =
+            new LinearLayout.LayoutParams(0, dp(56), 1f);
+        addParams.setMargins(0, 0, dp(4), 0);
+        controls.addView(add, addParams);
+        add.setOnClickListener(v -> futureProjectEditor(-1));
+
+        TextView back = heading("BACK TO PROJECTS", 14);
+        back.setBackground(background(panel, red, 12));
+
+        LinearLayout.LayoutParams backParams =
+            new LinearLayout.LayoutParams(0, dp(56), 1f);
+        backParams.setMargins(dp(4), 0, 0, 0);
+        controls.addView(back, backParams);
+        back.setOnClickListener(v -> projects());
+
+        if (artwork != null) {
+            int start = Math.round(
+                artwork.getHeight() * 0.83f);
+
+            Bitmap beach = Bitmap.createBitmap(
+                artwork, 0, start,
+                artwork.getWidth(),
+                artwork.getHeight() - start);
+
+            ImageView beachView = new ImageView(this);
+            beachView.setImageBitmap(beach);
+            beachView.setAdjustViewBounds(true);
+            beachView.setScaleType(
+                ImageView.ScaleType.FIT_CENTER);
+
+            root.addView(beachView,
+                new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            root.addView(text(
+                "Powered by caffeine and stubbornness.",
+                13, grey));
+        }
+    }
+
+    void futureProjectOptions(int index) {
+        JSONArray records = futureRecords();
+        JSONObject record = records.optJSONObject(index);
+
+        if (record == null) return;
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(record.optString("name"))
+            .setItems(new String[]{
+                "Edit project",
+                "Delete project"
+            }, (dialog, which) -> {
+                if (which == 0) {
+                    futureProjectEditor(index);
+                } else {
+                    new android.app.AlertDialog.Builder(this)
+                        .setTitle("DELETE PROJECT?")
+                        .setMessage(
+                            "Remove this project from Future Ideas?")
+                        .setNegativeButton("CANCEL", null)
+                        .setPositiveButton("DELETE", (d, w) -> {
+                            JSONArray updated = futureRecords();
+                            updated.remove(index);
+
+                            if (saveFutureRecords(updated)) {
+                                futureIdeas();
+                            } else {
+                                info("SAVE ERROR",
+                                    "Unable to delete project.");
+                            }
+                        })
+                        .show();
+                }
+            })
+            .setNegativeButton("CLOSE", null)
+            .show();
+    }
+
+    void futureProjectEditor(int index) {
+        JSONArray records = futureRecords();
+
+        JSONObject existing = index >= 0
+            ? records.optJSONObject(index) : null;
+
+        if (index >= 0 && existing == null) return;
+
+        String[] statuses = {
+            "Brainstorming",
+            "Planned",
+            "In Development",
+            "Completed"
+        };
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(12), dp(20), dp(12));
+        form.setBackgroundColor(bg);
+
+        form.addView(heading("PROJECT NAME", 15));
+
+        EditText name = new EditText(this);
+        name.setTextColor(white);
+        name.setHintTextColor(grey);
+        name.setHint("Enter project name");
+        name.setSingleLine(true);
+        name.setPadding(dp(12), dp(10), dp(12), dp(10));
+        name.setBackground(background(
+            Color.BLACK, red, 10));
+        name.setFilters(new android.text.InputFilter[]{
+            new android.text.InputFilter.LengthFilter(120)
+        });
+
+        form.addView(name);
+
+        space(form, 12);
+        form.addView(heading("PROJECT PLAN", 15));
+
+        EditText plan = new EditText(this);
+        plan.setTextColor(white);
+        plan.setHintTextColor(grey);
+        plan.setHint("Describe the project...");
+        plan.setInputType(
+            android.text.InputType.TYPE_CLASS_TEXT |
+            android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE |
+            android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        plan.setGravity(Gravity.TOP | Gravity.START);
+        plan.setMinLines(4);
+        plan.setMaxLines(8);
+        plan.setPadding(dp(12), dp(12), dp(12), dp(12));
+        plan.setBackground(background(
+            Color.BLACK, red, 10));
+        plan.setFilters(new android.text.InputFilter[]{
+            new android.text.InputFilter.LengthFilter(10000)
+        });
+
+        form.addView(plan);
+
+        space(form, 12);
+        form.addView(heading("DEVELOPMENT STATUS", 15));
+
+        RadioGroup statusGroup = new RadioGroup(this);
+        statusGroup.setOrientation(RadioGroup.VERTICAL);
+
+        int selected = 0;
+
+        for (int i = 0; i < statuses.length; i++) {
+            RadioButton option = new RadioButton(this);
+            option.setId(i + 100);
+            option.setText(statuses[i]);
+            option.setTextColor(white);
+            option.setButtonTintList(
+                android.content.res.ColorStateList.valueOf(red));
+
+            statusGroup.addView(option);
+
+            if (existing != null &&
+                statuses[i].equals(
+                    existing.optString("status"))) {
+                selected = i;
+            }
+        }
+
+        statusGroup.check(selected + 100);
+        form.addView(statusGroup);
+
+        if (existing != null) {
+            name.setText(existing.optString("name"));
+            plan.setText(existing.optString("plan"));
+        }
+
+        ScrollView formScroll = new ScrollView(this);
+        formScroll.addView(form);
+
+        android.app.AlertDialog dialog =
+            new android.app.AlertDialog.Builder(
+                this,
+                android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(index < 0
+                    ? "ADD FUTURE PROJECT"
+                    : "EDIT FUTURE PROJECT")
+                .setView(formScroll)
+                .setNegativeButton("CANCEL", null)
+                .setPositiveButton("SAVE PROJECT", null)
+                .create();
+
+        dialog.show();
+
+        dialog.getButton(
+            android.app.AlertDialog.BUTTON_POSITIVE)
+            .setTextColor(red);
+
+        dialog.getButton(
+            android.app.AlertDialog.BUTTON_POSITIVE)
+            .setOnClickListener(v -> {
+
+                String projectName =
+                    name.getText().toString().trim();
+
+                String projectPlan =
+                    plan.getText().toString().trim();
+
+                if (projectName.isEmpty()) {
+                    name.setError("Enter a project name");
+                    name.requestFocus();
+                    return;
+                }
+
+                if (projectPlan.isEmpty()) {
+                    plan.setError("Enter a project plan");
+                    plan.requestFocus();
+                    return;
+                }
+
+                int statusIndex =
+                    statusGroup.getCheckedRadioButtonId() - 100;
+
+                if (statusIndex < 0 ||
+                    statusIndex >= statuses.length) {
+                    statusIndex = 0;
+                }
+
+                try {
+                    JSONObject record = new JSONObject();
+                    record.put("name", projectName);
+                    record.put("plan", projectPlan);
+                    record.put("status", statuses[statusIndex]);
+
+                    if (index < 0) {
+                        records.put(record);
+                    } else {
+                        records.put(index, record);
+                    }
+
+                    if (saveFutureRecords(records)) {
+                        dialog.dismiss();
+                        futureIdeas();
+                    } else {
+                        info("SAVE ERROR",
+                            "Unable to save project.");
+                    }
+                } catch (Exception e) {
+                    info("SAVE ERROR",
+                        "Unable to save project.");
+                }
+            });
+    }
+
 
     void surf() {
         currentPage = "SURF";
