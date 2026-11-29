@@ -349,7 +349,7 @@ public class MainActivity extends Activity {
             hotspot("fubs", "FUBS RP Edition", 3f, 67.7f, 46f, 7.3f) +
             hotspot("tips", "Self Help Tips", 51f, 67.7f, 46f, 7.3f) +
             hotspot("worktools", "Employee barcode", 3f, 75.8f, 94f, 7.9f) +
-            hotspot("home", "Home", 2f, 86.2f, 14.6f, 10.2f)
+            hotspot("home", "Home", 2f, 89f, 14.6f, 9.8f)
                 .replace("class='tap'", "class='tap home-active' aria-current='page'") +
             hotspot("workshop", "Jess Workshop", 18.5f, 86.2f, 14.9f, 10.2f) +
             hotspot("voice", "Jess Voice", 34.8f, 86.2f, 14.6f, 10.2f) +
