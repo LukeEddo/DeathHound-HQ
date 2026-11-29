@@ -331,7 +331,7 @@ public class MainActivity extends Activity {
             "rgba(230,0,28,.75),rgba(120,0,16,.45));" +
             "box-shadow:inset 0 0 12px rgba(255,30,45,.55);" +
             "mix-blend-mode:screen}" +
-            ".clock{position:absolute;left:0;top:14.4%;width:100%;" +
+            ".clock{position:absolute;left:0;top:14.9%;width:100%;" +
             "height:3%;box-sizing:border-box;padding:0 4%;" +
             "display:flex;justify-content:space-between;align-items:center;" +
             "background:#080808;color:white;font:bold 3.1vw sans-serif;" +
@@ -758,15 +758,14 @@ public class MainActivity extends Activity {
             .sea p{position:absolute;bottom:8%;left:4%;right:4%;margin:0;text-align:center;
               font-size:clamp(13px,3.8vw,20px);font-style:italic;font-weight:700;text-shadow:0 2px 5px black}
             .dock{position:relative;overflow:hidden;padding-top:22%;background:black}
-            .dock img{position:absolute;top:0;left:0;width:100%;height:auto;transform:translateY(-85.7%)}
+            .dock img{position:absolute;top:0;left:0;width:100%;height:auto;transform:translateY(-88.35%)
             .dock a{position:absolute;top:4.4%;height:90.3%;border-radius:14px;display:block}
             </style></head><body><main class="screen">
             <header class="brand"><img src="__HOME__" alt="DeathHound Industries HQ"></header>
             <h1 class="banner"><svg class="bulb" viewBox="0 0 24 30" aria-hidden="true">
               <path d="M8 21c0-5-5-6-5-11a9 9 0 0 1 18 0c0 5-5 6-5 11M8 23h8M9 26h6M10 29h4M9 11l3 4 3-4M12 15v6"/>
             </svg>SELF HELP TIPS</h1>
-            <nav class="tabs" aria-label="Tip collections">
-              <button class="tab active" data-mode="today" type="button">TODAY</button>
+h              <button class="tab active" data-mode="today" type="button">TODAY</button>
               <button class="tab" data-mode="all" type="button">ALL TIPS</button>
               <button class="tab" data-mode="saved" type="button">SAVED</button>
             </nav>
