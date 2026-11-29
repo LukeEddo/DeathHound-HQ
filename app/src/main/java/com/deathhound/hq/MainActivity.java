@@ -758,7 +758,7 @@ public class MainActivity extends Activity {
             .sea p{position:absolute;bottom:8%;left:4%;right:4%;margin:0;text-align:center;
               font-size:clamp(13px,3.8vw,20px);font-style:italic;font-weight:700;text-shadow:0 2px 5px black}
             .dock{position:relative;overflow:hidden;padding-top:22%;background:black}
-            .dock img{position:absolute;top:0;left:0;width:100%;height:auto;transform:translateY(-88.35%)
+            .dock img{position:absolute;bottom:0;left:0;width:100%;height:auto}
             .dock a{position:absolute;top:4.4%;height:90.3%;border-radius:14px;display:block}
             </style></head><body><main class="screen">
             <header class="brand"><img src="__HOME__" alt="DeathHound Industries HQ"></header>
