@@ -765,7 +765,8 @@ public class MainActivity extends Activity {
             <h1 class="banner"><svg class="bulb" viewBox="0 0 24 30" aria-hidden="true">
               <path d="M8 21c0-5-5-6-5-11a9 9 0 0 1 18 0c0 5-5 6-5 11M8 23h8M9 26h6M10 29h4M9 11l3 4 3-4M12 15v6"/>
             </svg>SELF HELP TIPS</h1>
-h              <button class="tab active" data-mode="today" type="button">TODAY</button>
+              <nav class="tabs" aria-label="Tip collections">
+            <button class="tab active" data-mode="today" type="button">TODAY</button>
               <button class="tab" data-mode="all" type="button">ALL TIPS</button>
               <button class="tab" data-mode="saved" type="button">SAVED</button>
             </nav>
