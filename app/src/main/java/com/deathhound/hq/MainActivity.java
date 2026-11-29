@@ -1828,7 +1828,7 @@ public class MainActivity extends Activity {
                 min-height:100vh;
                 display:flex;
                 align-items:center;
-                justify-content:center;
+                justify-content:flex-start;
                 background:#000;
                 color:white;
                 font-family:Arial,sans-serif;
@@ -1837,7 +1837,7 @@ public class MainActivity extends Activity {
             .art {
                 position:relative;
                 width:100%;
-                max-width:min(600px,75vh);
+                max-width:min600px;
                 line-height:0;
             }
 
