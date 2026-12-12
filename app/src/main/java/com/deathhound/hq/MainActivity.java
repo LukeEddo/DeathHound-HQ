@@ -97,8 +97,8 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
-        getWindow().setSoftInputMode(      closeHomeArtwork();
-        currentPage = "HOME";
+        getWindow().setSoftInputMode(
+    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (homeBitmap == null) homeBitmap = loadImage(homeImage);
         if (homeBitmap == null) {
             fallbackHome();
