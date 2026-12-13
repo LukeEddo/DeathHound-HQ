@@ -331,10 +331,10 @@ public class MainActivity extends Activity {
             "rgba(230,0,28,.75),rgba(120,0,16,.45));" +
             "box-shadow:inset 0 0 12px rgba(255,30,45,.55);" +
             "mix-blend-mode:screen}" +
-            ".clock{position:absolute;left:0;top:14.4%;width:100%;" +
-            "height:3%;box-sizing:border-box;padding:0 4%;" +
-            "display:flex;justify-content:space-between;align-items:center;" +
-            "background:#080808;color:white;font:bold 3.1vw sans-serif;" +
+            ".clock{position:absolute;left:22%;top:27.55%;width:56%;" +
+            "height:2.65%;box-sizing:border-box;padding:0 1%;" +
+            "display:flex;justify-content:center;gap:1.5vw;align-items:center;" +
+            "background:#080808;color:white;font:bold 3.8vw sans-serif;" +
             "line-height:1.1;overflow:hidden;pointer-events:none;z-index:2}" +
             ".clock span{white-space:nowrap}" +
             "</style></head><body><main class='art'>" +
@@ -346,17 +346,16 @@ public class MainActivity extends Activity {
             hotspot("budget", "Beach Budget", 51f, 51.5f, 46f, 7.6f) +
             hotspot("patrol", "Patrol Roster", 3f, 59.8f, 46f, 7.1f) +
             hotspot("alarm", "Nurse Jess Alarm", 51f, 59.8f, 46f, 7.1f) +
-            hotspot("fubs", "FUBS RP Edition", 3f, 67.7f, 46f, 7.3f) +
-            hotspot("tips", "Self Help Tips", 51f, 67.7f, 46f, 7.3f) +
-            hotspot("worktools", "Employee barcode", 3f, 75.8f, 94f, 7.9f) +
-            hotspot("home", "Home", 2f, 86.2f, 14.6f, 10.2f)
+            hotspot("fubs", "FUBS BC Edition", 3f, 67.1f, 46f, 10.4f) +
+            hotspot("rail", "DHI Express", 51f, 67.1f, 46f, 10.4f) +
+            hotspot("home", "Home", 2f, 83.6f, 14.6f, 10.2f)
                 .replace("class='tap'", "class='tap home-active' aria-current='page'") +
-            hotspot("workshop", "Jess Workshop", 18.5f, 86.2f, 14.9f, 10.2f) +
-            hotspot("voice", "Jess Voice", 34.8f, 86.2f, 14.6f, 10.2f) +
-            hotspot("messages", "Jess Messages", 51.3f, 86.2f, 14.9f, 10.2f) +
-            hotspot("help", "Jess Help Centre", 67.8f, 86.2f, 14.7f, 10.2f) +
-            hotspot("egg", "Jess Easter Egg", 84.1f, 86.2f, 14.2f, 10.2f) +
-            messageBadge(86f) +
+            hotspot("workshop", "Jess Workshop", 18.5f, 83.6f, 14.9f, 10.2f) +
+            hotspot("tips", "SDJ Tips", 34.8f, 83.6f, 14.6f, 10.2f) +
+            hotspot("messages", "Jess Messages", 51.3f, 83.6f, 14.9f, 10.2f) +
+            hotspot("help", "Jess Help Centre", 67.8f, 83.6f, 14.7f, 10.2f) +
+            hotspot("egg", "Jess Easter Egg", 84.1f, 83.6f, 14.2f, 10.2f) +
+            messageBadge(83.6f) +
             "</main><script>function tick(){var now=new Date();" +
             "document.getElementById('date').textContent=" +
             "now.toLocaleDateString('en-AU',{weekday:'short'," +
@@ -387,7 +386,7 @@ public class MainActivity extends Activity {
             case "budget": appInfo("Beach Budget Assistant"); break;
             case "patrol": appInfo("Patrol Roster"); break;
             case "alarm": appInfo("Nurse Jess Alarm"); break;
-            case "fubs": appInfo("FUBS RP Edition"); break;
+            case "fubs": appInfo("FUBS BC Edition"); break;
             case "tips": appInfo("Self Help Tips"); break;
             case "voice":
                 info("JESS VOICE", "Voice tools are not yet linked.");
@@ -395,7 +394,8 @@ public class MainActivity extends Activity {
             case "messages":
                 messages();
                 break;
-            case "help": selfHelp(); break;
+            case "help": helpCentre(); break;
+            case "rail": appInfo("DHI Express"); break;
             case "egg": easterEggs(); break;
         }
     }
@@ -493,7 +493,7 @@ public class MainActivity extends Activity {
               <nav aria-label="HQ navigation">
                 <a class="tap" href="hq://home" aria-label="Home (SDJ)" style="left:2%;top:88.2%;width:14.6%;height:10.1%"></a>
                 <a class="tap" href="hq://workshop" aria-label="SDJ Workshop" aria-current="page" style="left:18.5%;top:88.2%;width:14.9%;height:10.1%"></a>
-                <a class="tap" href="hq://voice" aria-label="SDJ Voice" style="left:34.8%;top:88.2%;width:14.6%;height:10.1%"></a>
+                <a class="tap" href="hq://tips" aria-label="SDJ Tips" style="left:34.8%;top:88.2%;width:14.6%;height:10.1%"></a>
                 <a class="tap" href="hq://messages" aria-label="SDJ Messages" style="left:51.3%;top:88.2%;width:14.9%;height:10.1%"></a>
                 <a class="tap" href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;top:88.2%;width:14.7%;height:10.1%"></a>
                 <a class="tap" href="hq://egg" aria-label="SDJ Easter Egg" style="left:84.1%;top:88.2%;width:14.2%;height:10.1%"></a>
@@ -505,7 +505,8 @@ public class MainActivity extends Activity {
                 <a class="app-link" href="hq://budget" role="menuitem" tabindex="-1"><strong>BEACH BUDGET</strong><span>Personal budget assistant</span></a>
                 <a class="app-link" href="hq://kitting" role="menuitem" tabindex="-1"><strong>KITTING ASSISTANT</strong><span>Warehouse kitting tools</span></a>
                 <a class="app-link" href="hq://patrol" role="menuitem" tabindex="-1"><strong>PATROL ROSTER</strong><span>Patrol schedules and attendance</span></a>
-                <a class="app-link" href="hq://fubs" role="menuitem" tabindex="-1"><strong>FUBS RP EDITION</strong><span>Power and signal monitoring</span></a>
+                <a class="app-link" href="hq://fubs" role="menuitem" tabindex="-1"><strong>FUBS BC EDITION</strong><span>Power and signal monitoring</span></a>
+                <a class="app-link" href="hq://rail" role="menuitem" tabindex="-1"><strong>DHI EXPRESS</strong><span>Rail Assistant</span></a>
               </section>
             </main>
             <script>
@@ -582,10 +583,17 @@ public class MainActivity extends Activity {
                 };
                 break;
 
-            case "FUBS RP Edition":
+            case "FUBS BC Edition":
                 targets = new String[][] {{
                     "au.com.deathhound.widget",
                     "au.com.deathhound.widget.MainActivity"
+                }};
+                break;
+
+            case "DHI Express":
+                targets = new String[][] {{
+                    "com.deathhound.railassistant",
+                    "com.deathhound.railassistant.MainActivity"
                 }};
                 break;
 
@@ -758,15 +766,15 @@ public class MainActivity extends Activity {
             .sea p{position:absolute;bottom:8%;left:4%;right:4%;margin:0;text-align:center;
               font-size:clamp(13px,3.8vw,20px);font-style:italic;font-weight:700;text-shadow:0 2px 5px black}
             .dock{position:relative;overflow:hidden;padding-top:22%;background:black}
-            .dock img{position:absolute;top:0;left:0;width:100%;height:auto;transform:translateY(-85.7%)}
+            .dock img{position:absolute;bottom:0;left:0;width:100%;height:auto}
             .dock a{position:absolute;top:4.4%;height:90.3%;border-radius:14px;display:block}
             </style></head><body><main class="screen">
             <header class="brand"><img src="__HOME__" alt="DeathHound Industries HQ"></header>
             <h1 class="banner"><svg class="bulb" viewBox="0 0 24 30" aria-hidden="true">
               <path d="M8 21c0-5-5-6-5-11a9 9 0 0 1 18 0c0 5-5 6-5 11M8 23h8M9 26h6M10 29h4M9 11l3 4 3-4M12 15v6"/>
             </svg>SELF HELP TIPS</h1>
-            <nav class="tabs" aria-label="Tip collections">
-              <button class="tab active" data-mode="today" type="button">TODAY</button>
+              <nav class="tabs" aria-label="Tip collections">
+            <button class="tab active" data-mode="today" type="button">TODAY</button>
               <button class="tab" data-mode="all" type="button">ALL TIPS</button>
               <button class="tab" data-mode="saved" type="button">SAVED</button>
             </nav>
@@ -790,7 +798,7 @@ public class MainActivity extends Activity {
               <img src="__HOME__" alt="">
               <a href="hq://home" aria-label="Home (SDJ)" style="left:2%;width:14.6%"></a>
               <a href="hq://workshop" aria-label="SDJ Workshop" style="left:18.5%;width:14.9%"></a>
-              <a href="hq://voice" aria-label="SDJ Voice" style="left:34.8%;width:14.6%"></a>
+              <a href="hq://tips" aria-label="SDJ Tips" style="left:34.8%;width:14.6%"></a>
               <a href="hq://messages" aria-label="SDJ Messages" style="left:51.3%;width:14.9%"></a>
               <a href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;width:14.7%"></a>
               <a href="hq://egg" aria-label="SDJ Easter Egg" style="left:84.1%;width:14.2%"></a>
@@ -1031,7 +1039,7 @@ public class MainActivity extends Activity {
               <nav aria-label="HQ navigation">
                 <a class="hit" href="hq://home" aria-label="Home (SDJ)" style="left:2%;top:88.2%;width:14.6%;height:10.1%"></a>
                 <a class="hit" href="hq://workshop" aria-label="SDJ Workshop" style="left:18.5%;top:88.2%;width:14.9%;height:10.1%"></a>
-                <a class="hit" href="hq://voice" aria-label="SDJ Voice" style="left:34.8%;top:88.2%;width:14.6%;height:10.1%"></a>
+                <a class="hit" href="hq://tips" aria-label="SDJ Tips" style="left:34.8%;top:88.2%;width:14.6%;height:10.1%"></a>
                 <a class="hit" href="hq://messages" aria-label="SDJ Messages" aria-current="page" style="left:51.3%;top:88.2%;width:14.9%;height:10.1%"></a>
                 <a class="hit" href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;top:88.2%;width:14.7%;height:10.1%"></a>
                 <a class="hit" href="hq://egg" aria-label="SDJ Easter Egg" style="left:84.1%;top:88.2%;width:14.2%;height:10.1%"></a>
@@ -1391,7 +1399,7 @@ public class MainActivity extends Activity {
               <nav aria-label="HQ navigation">
                 <a class="tap" href="hq://home" aria-label="Home (SDJ)" style="left:2%;top:90.05%;width:14.6%;height:9.45%"></a>
                 <a class="tap" href="hq://workshop" aria-label="SDJ Workshop" style="left:18.5%;top:90.05%;width:14.9%;height:9.45%"></a>
-                <a class="tap" href="hq://voice" aria-label="SDJ Voice" style="left:34.8%;top:90.05%;width:14.6%;height:9.45%"></a>
+                <a class="tap" href="hq://tips" aria-label="SDJ Tips" style="left:34.8%;top:90.05%;width:14.6%;height:9.45%"></a>
                 <a class="tap" href="hq://messages" aria-label="SDJ Messages" style="left:51.3%;top:90.05%;width:14.9%;height:9.45%"></a>
                 <a class="tap" href="hq://help" aria-label="SDJ Help Centre" style="left:67.8%;top:90.05%;width:14.7%;height:9.45%"></a>
                 <a class="tap" href="hq://egg" aria-label="SDJ Easter Egg" aria-current="page" style="left:84.1%;top:90.05%;width:14.2%;height:9.45%"></a>
@@ -1639,7 +1647,7 @@ public class MainActivity extends Activity {
         info("ANDROID DEVELOPMENT", "DeathHound Android projects");
     }
 
-
+    
     SharedPreferences futurePreferences() {
         return getSharedPreferences(
             "sdj_future_projects", MODE_PRIVATE);
@@ -1685,7 +1693,7 @@ public class MainActivity extends Activity {
             .commit();
     }
 
-
+    
     void futureIdeas() {
         closeHomeArtwork();
         currentPage = "FUTURE IDEAS";
@@ -1828,7 +1836,7 @@ public class MainActivity extends Activity {
                 min-height:100vh;
                 display:flex;
                 align-items:center;
-                justify-content:center;
+                justify-content:flex-start;
                 background:#000;
                 color:white;
                 font-family:Arial,sans-serif;
@@ -1837,7 +1845,7 @@ public class MainActivity extends Activity {
             .art {
                 position:relative;
                 width:100%;
-                max-width:min(600px,75vh);
+                max-width:min600px;
                 line-height:0;
             }
 
@@ -2226,177 +2234,7 @@ public class MainActivity extends Activity {
             null);
     }
 
-        closeHomeArtwork();
-        currentPage = "FUTURE IDEAS";
-        createRoot();
-        root.setBackgroundColor(Color.BLACK);
-        content = null;
 
-        Bitmap artwork =
-            loadImage("sdj_future_ideas_screen.png");
-
-        if (artwork != null) {
-            int cropHeight = Math.max(1,
-                Math.round(artwork.getHeight() * 0.265f));
-
-            Bitmap header = Bitmap.createBitmap(
-                artwork, 0, 0,
-                artwork.getWidth(), cropHeight);
-
-            ImageView picture = new ImageView(this);
-            picture.setImageBitmap(header);
-            picture.setAdjustViewBounds(true);
-            picture.setScaleType(
-                ImageView.ScaleType.FIT_CENTER);
-
-            root.addView(picture,
-                new LinearLayout.LayoutParams(-1, -2));
-        } else {
-            root.addView(
-                heading("DEATHHOUND INDUSTRIES HQ", 22));
-            root.addView(heading("FUTURE IDEAS", 25));
-        }
-
-        TextClock clock = new TextClock(this);
-        clock.setFormat12Hour("EEE dd MMM yyyy  h:mm a");
-        clock.setFormat24Hour("EEE dd MMM yyyy  HH:mm");
-        clock.setTextColor(white);
-        clock.setTextSize(15);
-        clock.setGravity(Gravity.CENTER);
-        clock.setPadding(dp(4), dp(8), dp(4), dp(8));
-        root.addView(clock);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-
-        root.addView(scroll,
-            new LinearLayout.LayoutParams(-1, 0, 1f));
-
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(10), dp(6), dp(10), dp(10));
-        scroll.addView(list);
-
-        JSONArray records = futureRecords();
-
-        if (records.length() == 0) {
-            list.addView(text(
-                "No future projects yet.\n" +
-                "Tap ADD PROJECT to start.",
-                16, grey));
-        }
-
-        for (int i = 0; i < records.length(); i++) {
-            JSONObject record = records.optJSONObject(i);
-            if (record == null) continue;
-
-            final int index = i;
-
-            String name = record.optString("name");
-            String plan = record.optString("plan");
-            String status = record.optString(
-                "status", "Brainstorming");
-
-            LinearLayout project = new LinearLayout(this);
-            project.setOrientation(LinearLayout.VERTICAL);
-            project.setPadding(
-                dp(14), dp(12), dp(14), dp(12));
-
-            project.setBackground(background(
-                Color.rgb(18, 18, 22), red, 16));
-
-            LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(-1, -2);
-            params.setMargins(0, dp(6), 0, dp(6));
-            list.addView(project, params);
-
-            TextView nameView = heading(name, 20);
-            nameView.setGravity(Gravity.START);
-            project.addView(nameView);
-
-            TextView planView = text(plan, 15, white);
-            planView.setGravity(Gravity.START);
-            project.addView(planView);
-
-            int statusColour;
-
-            switch (status) {
-                case "Planned":
-                    statusColour = Color.rgb(60, 170, 255);
-                    break;
-                case "In Development":
-                    statusColour = Color.rgb(70, 255, 100);
-                    break;
-                case "Completed":
-                    statusColour = Color.rgb(70, 255, 100);
-                    break;
-                default:
-                    statusColour = Color.rgb(255, 210, 40);
-            }
-
-            TextView statusView = text(
-                status.toUpperCase(java.util.Locale.ROOT),
-                13, statusColour);
-
-            statusView.setTypeface(null, Typeface.BOLD);
-            statusView.setBackground(background(
-                Color.BLACK, statusColour, 10));
-
-            project.addView(statusView);
-
-            project.setClickable(true);
-            project.setFocusable(true);
-            project.setOnClickListener(
-                v -> futureProjectOptions(index));
-        }
-
-        LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setPadding(dp(8), dp(8), dp(8), dp(8));
-        root.addView(controls);
-
-        TextView add = heading("+ ADD PROJECT", 15);
-        add.setBackground(background(
-            Color.rgb(150, 0, 20), red, 12));
-
-        LinearLayout.LayoutParams addParams =
-            new LinearLayout.LayoutParams(0, dp(56), 1f);
-        addParams.setMargins(0, 0, dp(4), 0);
-        controls.addView(add, addParams);
-        add.setOnClickListener(v -> futureProjectEditor(-1));
-
-        TextView back = heading("BACK TO PROJECTS", 14);
-        back.setBackground(background(panel, red, 12));
-
-        LinearLayout.LayoutParams backParams =
-            new LinearLayout.LayoutParams(0, dp(56), 1f);
-        backParams.setMargins(dp(4), 0, 0, 0);
-        controls.addView(back, backParams);
-        back.setOnClickListener(v -> projects());
-
-        if (artwork != null) {
-            int start = Math.round(
-                artwork.getHeight() * 0.83f);
-
-            Bitmap beach = Bitmap.createBitmap(
-                artwork, 0, start,
-                artwork.getWidth(),
-                artwork.getHeight() - start);
-
-            ImageView beachView = new ImageView(this);
-            beachView.setImageBitmap(beach);
-            beachView.setAdjustViewBounds(true);
-            beachView.setScaleType(
-                ImageView.ScaleType.FIT_CENTER);
-
-            root.addView(beachView,
-                new LinearLayout.LayoutParams(-1, -2));
-        } else {
-            root.addView(text(
-                "Powered by caffeine and stubbornness.",
-                13, grey));
-        }
-    }
 
     void futureProjectOptions(int index) {
         JSONArray records = futureRecords();
@@ -2689,8 +2527,7 @@ public class MainActivity extends Activity {
 
     void workTools() {
         currentPage = "WORK TOOLS";
-        pageLayout("WORK TOOLS & QUICK ACCESS");
-        content.addView(heading("EMPLOYEE BARCODE", 21));
+        pageLayout("EMPLOYEE BARCODE");
         Bitmap barcode = loadImage(barcodeImage);
         if (barcode != null) {
             ImageView picture = new ImageView(this);
@@ -2705,8 +2542,7 @@ public class MainActivity extends Activity {
             p.setMargins(0, dp(20), 0, dp(20));
             content.addView(picture, p);
             content.addView(text(
-                "NEXT3PL EMPLOYEE ACCESS\n" +
-                "Scanner verification successful", 15, grey));
+                "NEXT3PL EMPLOYEE ACCESS", 15, grey));
         } else {
             content.addView(text("Barcode image not found", 18, red));
         }
