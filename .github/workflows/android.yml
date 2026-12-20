@@ -2,7 +2,7 @@ name: Build DeathHound HQ APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, repair/hq-launcher-projects]
   workflow_dispatch:
 
 jobs:
@@ -27,6 +27,12 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Check launcher source and Projects artwork
+        run: |
+          test -s app/src/main/java/com/deathhound/hq/MainActivity.java
+          grep -Eq 'class[[:space:]]+MainActivity[[:space:]]+extends[[:space:]]+Activity' app/src/main/java/com/deathhound/hq/MainActivity.java
+          test -s app/src/main/assets/DHI-Projects.png
+
       - name: Unlock permanent signing key
         env:
           HQ_BACKUP_PASSWORD: ${{ secrets.HQ_BACKUP_PASSWORD }}
@@ -47,6 +53,46 @@ jobs:
       - name: Remove decrypted signing key
         if: always()
         run: rm -f deathhound-hq.jks
+
+      - name: Verify compiled launcher before upload
+        run: |
+          python3 - <<'PY'
+          import re
+          import struct
+          import zipfile
+          from pathlib import Path
+          
+          apk = Path("app/build/outputs/apk/debug/app-debug.apk")
+          wanted = b"Lcom/deathhound/hq/MainActivity;"
+          with zipfile.ZipFile(apk) as z:
+              found = False
+              for name in z.namelist():
+                  if not re.fullmatch(r"classes(?:[0-9]+)?\.dex", name):
+                      continue
+                  dex = z.read(name)
+                  if not dex.startswith(b"dex\n"):
+                      raise SystemExit(f"Invalid DEX: {name}")
+                  def u32(offset):
+                      return struct.unpack_from("<I", dex, offset)[0]
+                  strings, types = u32(60), u32(68)
+                  count, classes = u32(96), u32(100)
+                  for i in range(count):
+                      type_index = u32(classes + 32 * i)
+                      string_index = u32(types + 4 * type_index)
+                      pos = u32(strings + 4 * string_index)
+                      while dex[pos] & 0x80:
+                          pos += 1
+                      pos += 1
+                      end = dex.index(b"\0", pos)
+                      if dex[pos:end] == wanted:
+                          found = True
+                          break
+                  if found:
+                      break
+              if not found:
+                  raise SystemExit("BUILD BLOCKED: MainActivity is missing from APK class definitions")
+          print("Verified: MainActivity is defined in the signed APK.")
+          PY
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
