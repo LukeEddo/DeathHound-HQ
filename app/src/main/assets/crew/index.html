@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DHI • Meet the Crew</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c0d10;color:#faf4e7;font:16px Arial,sans-serif}
+main{max-width:1150px;margin:auto}
+header,footer{display:flex;align-items:center;gap:10px;padding:10px 14px}header{border-bottom:1px solid #393639}
+b,h1,strong{font:bold 22px Impact,'Arial Narrow',sans-serif;text-transform:uppercase;margin:0}
+header b{background:#ec382d;color:#fff;padding:5px 9px;transform:skew(-9deg)}
+small{display:block;color:#bbb8b6;letter-spacing:1.6px;font:bold 10px monospace;letter-spacing:1.6px}
+figure{position:relative;margin:0}img{display:block;width:100%}
+button,a{color:white;background:#212228;border:1px solid #49484d;border-radius:5px;min-height:48px;font-weight:bold;font-size:16px;padding:10px;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}
+button:active,a:active{background:#45454a}
+figure button{position:absolute;top:72%;height:18%;width:16%;background:transparent;border:0}
+figure button:hover,button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+nav{display:grid;gap:7px;padding:0 14px;grid-template-columns:repeat(5,1fr)}
+nav button{border-left:4px solid var(--c);flex-direction:column;gap:3px;min-height:58px}
+span{color:#d2d1d4;font:14px Arial}
+p{margin:14px;font-size:14px;color:#dad6cf}
+footer a{flex:1}
+[hidden]{display:none!important}
+#profile{position:fixed;inset:0;background:#0b0b0d;display:flex;flex-direction:column}
+#profile header{flex-wrap:wrap}#who{flex:1;font-size:18px}
+#sheet{overflow:auto;flex:1;min-height:0}
+#sheet img{margin:auto}
+@media(max-width:800px){nav{grid-template-columns:1fr}nav button{flex-direction:row;justify-content:space-between}strong{font-size:18px}}
+@media(orientation:landscape) and (max-height:540px){main{display:flex;flex-direction:column;align-items:center}main header,nav,p{display:none}figure{width:100%;max-width:calc((100vh - 68px)*1.80)}footer{width:100%}body:not(.hq) figure{max-width:180vh}figure button{top:69%;height:22%}}
+</style>
+<main><header><b>DHI</b><div><small>SECTOR 3 / HEAT WAVE SHIFT</small><h1>Meet the Crew</h1></div></header>
+<figure><img src="1307.webp" alt="The DeathHound Industries crew outside HQ"></figure>
+<p>Tap a nameplate or choose a crew member.</p><nav></nav>
+<footer hidden><a href="hq://industries">Back to DHI</a><a href="hq://home">Home</a></footer></main>
+<section id="profile" hidden><header><button id="back">‹ Crew</button><strong id="who"></strong><button id="zoom">Zoom in</button></header>
+<div id="sheet"><img alt=""></div></section>
+<script>
+const $=q=>document.querySelector(q), main=$('main'), panel=$('#profile'),sheet=$('#sheet'),photo=$('#sheet img');
+const hq=location.search==='?hq';
+if(hq){document.body.className='hq';$('footer').hidden=false}
+let trigger,large=false;
+function size(big){large=big;photo.style.width=big?'max(200%, 1000px)':'100%';$('#zoom').textContent=big?'Fit width':'Zoom in';sheet.scrollTop=sheet.scrollLeft=0}
+$('#zoom').onclick=()=>size(!large);
+window.closeCrew=()=>{if(panel.hidden)return false;panel.hidden=true;main.hidden=false;trigger.focus();return true};
+$('#back').onclick=()=>window.closeCrew();
+document.onkeydown=e=>{if(e.key==='Escape')window.closeCrew()};
+const crew=[
+['Luke','CEO','1296.webp',11.8],
+['SDJ','Operations 2IC','1294.webp',32.3],
+['Jed','Lead Developer','1295.webp',50],
+['Bob','R&D and Quality Control','1293.webp',66.7],
+['Jinx','Systems Analyst & Troubleshooter','1291.webp',86.6]];
+crew.forEach(([name,role,file,x],i)=>{
+for(const dest of ['figure','nav']){
+const btn=document.createElement('button');btn.setAttribute('aria-label',name+' — '+role);
+if(dest==='figure')btn.style.left=(x-8)+'%';
+else{btn.style.setProperty('--c',i===0?'#f34938':i<3?'#19acff':'#c36eff');
+btn.innerHTML='<strong>'+name+'</strong><span>'+role+'</span>'}
+btn.onclick=()=>{trigger=btn;photo.src=file;photo.alt=name+' summer uniform';$('#who').textContent=name;main.hidden=true;panel.hidden=false;size(false);$('#back').focus()};
+$(dest).appendChild(btn)
+}});
+</script></html>

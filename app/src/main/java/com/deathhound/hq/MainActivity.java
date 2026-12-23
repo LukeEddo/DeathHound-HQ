@@ -2562,17 +2562,6 @@ public class MainActivity extends Activity {
         createRoot();
         root.setBackgroundColor(Color.BLACK);
         content = null;
-        Bitmap artwork = loadImage("DHI_in_colour.png");
-        if (artwork == null) {
-            pageLayout("MEET THE TEAM");
-            content.addView(text(
-                "Team artwork could not be loaded: DHI_in_colour.png",
-                15, grey));
-            button("BACK TO DHI", this::industries);
-            button("BACK TO HOME", this::home);
-            return;
-        }
-        artwork.recycle();
         homeWeb = new WebView(this);
         homeWeb.setBackgroundColor(Color.BLACK);
         homeWeb.setHorizontalScrollBarEnabled(false);
@@ -2590,21 +2579,8 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(homeWeb, new LinearLayout.LayoutParams(-1, -1));
-        String html = """
-            <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-            <style>
-            *{box-sizing:border-box}body{margin:0;background:black;min-height:100vh;display:flex;align-items:center;justify-content:center}
-            .art{position:relative;width:100%;max-width:600px;max-width:min(600px,51.63vh)}
-            .art img{display:block;width:100%;height:auto}
-            .tap{position:absolute;display:block;border-radius:20px;-webkit-tap-highlight-color:rgba(255,48,75,.3)}
-            </style></head><body><main class="art">
-            <img src="DHI_in_colour.png" alt="Meet the team">
-            <a class="tap" href="hq://industries" aria-label="Back to DHI" style="left:3%;top:82.8%;width:94%;height:5.8%"></a>
-            <a class="tap" href="hq://home" aria-label="Back to home" style="left:3%;top:89.4%;width:94%;height:5.8%"></a>
-            </main></body></html>
-            """;
-        homeWeb.loadDataWithBaseURL(
-            "file:///android_asset/", html, "text/html", "UTF-8", null);
+        homeWeb.getSettings().setJavaScriptEnabled(true);
+        homeWeb.loadUrl("file:///android_asset/crew/index.html?hq");
     }
 
     void settings() {
@@ -2654,6 +2630,14 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if ("MEET THE TEAM".equals(currentPage) && homeWeb != null) {
+            WebView teamView = homeWeb;
+            teamView.evaluateJavascript("window.closeCrew ? window.closeCrew() : false",
+                result -> {
+                    if (homeWeb == teamView && !"true".equals(result)) industries();
+                });
+            return;
+        }
         if ("EASTER EGGS".equals(currentPage) && homeWeb != null) {
             homeWeb.evaluateJavascript(
                 "window.closeEggOverlay ? window.closeEggOverlay() : false",
